@@ -1,20 +1,19 @@
 "use strict";
-var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { "default": mod };
-};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.UserService = void 0;
-const user_models_1 = __importDefault(require("../models/mocks/user.models"));
+const user_model_1 = require("../models/user.model");
 class UserService {
     constructor() { }
-    getUserById(id) {
-        return user_models_1.default.getUsers().find((user) => user.getIdUser() === id) || null;
+    async getUserById(id) {
+        return await user_model_1.User.findByPk(id);
     }
-    getUserByEmail(email) {
-        return (user_models_1.default.getUsers().find((user) => user.getEmail() === email) || null);
+    async getUserByEmail(email) {
+        const user = await user_model_1.User.findOne({ where: { email } });
+        console.log(`Debug: getUserByEmail(${email}) found:`, user ? user.toJSON() : "null");
+        return user;
     }
-    createUser(user) {
-        user_models_1.default.getUsers().push(user);
+    async createUser(userData) {
+        return await user_model_1.User.create(userData);
     }
 }
 exports.UserService = UserService;

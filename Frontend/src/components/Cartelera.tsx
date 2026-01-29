@@ -3,13 +3,16 @@ import { Container, Row, Col, Card, Form, Button } from "react-bootstrap";
 import { getMovies, getScreenings } from "../api/mockClient";
 
 interface Movie {
-  IdMovie: number;
-  Name: string;
-  Description: string;
-  Length: number;
-  Genre: string;
-  Director: string;
-  Poster: string;
+  idMovie: number;
+  name: string;
+  description: string;
+  length: number;
+  genre: string;
+  categorie: string;
+  director: string;
+  lenguage: string;
+  subtitles: boolean;
+  poster: string;
 }
 
 interface Screening {
@@ -47,7 +50,7 @@ export const Cartelera: React.FC<{
   }, [selectedMovie]);
 
   const filtered = movies.filter(
-    (m) => !filter || m.Genre.toLowerCase().includes(filter.toLowerCase())
+    (m) => !filter || m.genre.toLowerCase().includes(filter.toLowerCase()),
   );
 
   return (
@@ -70,7 +73,7 @@ export const Cartelera: React.FC<{
       {!selectedMovie ? (
         <Row className="justify-content-center">
           {filtered.map((m) => (
-            <Col md={4} sm={6} xs={12} key={m.IdMovie} className="mb-4">
+            <Col md={4} sm={6} xs={12} key={m.idMovie} className="mb-4">
               <Card
                 className="h-100 shadow-sm border-0 cursor-pointer"
                 onClick={() => setSelectedMovie(m)}
@@ -81,20 +84,27 @@ export const Cartelera: React.FC<{
                 onMouseLeave={(e) => (e.currentTarget.style.transform = "none")}
               >
                 <Card.Body>
+                  <Card.Img
+                    variant="top"
+                    style={{ width: "100%", height: "300px" }}
+                    src={m.poster}
+                    alt={m.name}
+                    className="mb-3"
+                  />
                   <Card.Title className="fw-bold text-truncate">
-                    {m.Name}
+                    {m.name}
                   </Card.Title>
                   <Card.Subtitle className="mb-2 text-muted">
-                    📂 {m.Genre}
+                    📂 {m.genre}
                   </Card.Subtitle>
                   <p className="text-secondary">
-                    <small>⏱️ {m.Length} min</small>
+                    <small>⏱️ {m.length} min</small>
                   </p>
                   <p className="text-secondary">
-                    <small>{m.Description}</small>
+                    <small>{m.description}</small>
                   </p>
                   <p className="text-muted">
-                    <small>Dirección: {m.Director}</small>
+                    <small>Dirección: {m.director}</small>
                   </p>
                 </Card.Body>
               </Card>
@@ -113,14 +123,14 @@ export const Cartelera: React.FC<{
           <Row className="justify-content-center">
             <Col md={8}>
               <h2 className="fw-bold text-primary mb-3">
-                {selectedMovie.Name}
+                {selectedMovie.name}
               </h2>
-              <p className="lead text-muted">{selectedMovie.Description}</p>
+              <p className="lead text-muted">{selectedMovie.description}</p>
               <p>
-                <strong>Director:</strong> {selectedMovie.Director}
+                <strong>Director:</strong> {selectedMovie.director}
               </p>
               <p>
-                <strong>Duración:</strong> {selectedMovie.Length} minutos
+                <strong>Duración:</strong> {selectedMovie.length} minutos
               </p>
             </Col>
           </Row>

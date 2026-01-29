@@ -1,15 +1,13 @@
-import { ScreeningEntity } from "../models/mocks/entities/screening.entity";
+import { Screening } from "../models/screening.model";
 export declare class ScreeningService {
-    private screenings;
-    constructor();
-    getScreeningById(id: number): ScreeningEntity | null;
-    getScreenings(): ScreeningEntity[];
-    createScreening(screening: ScreeningEntity): ScreeningEntity;
-    updateScreening(id: number, screening: ScreeningEntity): ScreeningEntity | null;
-    deleteScreening(id: number): boolean;
-    getOccupiedSeats(screeningId: number): {
+    getScreeningById(id: number): Promise<Screening | null>;
+    getScreenings(): Promise<Screening[]>;
+    createScreening(data: Partial<Screening>): Promise<Screening>;
+    updateScreening(id: number, data: Partial<Screening>): Promise<Screening | null>;
+    deleteScreening(id: number): Promise<boolean>;
+    getOccupiedSeats(screeningId: number): Promise<{
         row: number;
         column: number;
-    }[];
+    }[]>;
 }
 //# sourceMappingURL=screening.services.d.ts.map

@@ -1,8 +1,8 @@
-import { User } from "../models/mocks/entities/user.entity";
+import { User } from "../models/user.model";
 export declare class UserService {
     constructor();
-    getUserById(id: number): User | null;
-    getUserByEmail(email: string): User | null;
-    createUser(user: User): void;
+    getUserById(id: number): Promise<User | null>;
+    getUserByEmail(email: string): Promise<User | null>;
+    createUser(userData: Partial<User>): Promise<User>;
 }
 //# sourceMappingURL=user.services.d.ts.map

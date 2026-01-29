@@ -1,0 +1,1 @@
+{"version":3,"file":"room.model.d.ts","sourceRoot":"","sources":["../../src/models/room.model.ts"],"names":[],"mappings":"AAAA,OAAO,EAAiB,KAAK,EAAqB,MAAM,sBAAsB,CAAC;AAC/E,OAAO,EAAE,IAAI,EAAE,MAAM,cAAc,CAAC;AAEpC,qBAIa,IAAK,SAAQ,KAAK;IAMrB,MAAM,EAAE,MAAM,CAAC;IAMf,IAAI,EAAE,MAAM,CAAC;IAMb,QAAQ,EAAE,MAAM,CAAC;IAMjB,IAAI,EAAE,MAAM,CAAC;IAGb,KAAK,EAAE,IAAI,EAAE,CAAC;CACvB"}
