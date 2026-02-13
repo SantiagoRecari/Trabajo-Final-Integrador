@@ -8,37 +8,33 @@ import {
   Table,
   Modal,
 } from "react-bootstrap";
-import UserView from "./UserView";
-import UserForm from "./UserForm";
+import BookingView from "./BookingView";
+import BookingForm from "./BookingForm";
 
-interface User {
-  id: number;
-  name: string;
-  email: string;
-  role?: string;
-  createdAt?: string;
-}
+import type { Seat, Screening, Reservation } from "./types";
 
 const API_BASE = "http://127.0.0.1:3000/api";
 
-const UserList: React.FC = () => {
-  const [items, setItems] = useState<User[]>([]);
+const BookingList: React.FC = () => {
+  const [items, setItems] = useState<Reservation[]>([]);
+  const [loading, setLoading] = useState(false);
   const [query, setQuery] = useState("");
-  const [filterRole, setFilterRole] = useState("");
+  const [filterDate, setFilterDate] = useState("");
   const [itemsPerPage, setItemsPerPage] = useState(5);
   const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState<User | null>(null);
-  const [editing, setEditing] = useState<User | null>(null);
+  const [selected, setSelected] = useState<Reservation | null>(null);
+  const [editing, setEditing] = useState<Reservation | null>(null);
 
   useEffect(() => {
-    const fetchUsers = async () => {
+    const fetchReservations = async () => {
+      setLoading(true);
       try {
         if (import.meta.env.VITE_STATIC_MOCKS) {
-          const res = await fetch(`/mocks/users.json`);
+          const res = await fetch(`/mocks/bookings.json`);
           const data = await res.json();
           setItems(Array.isArray(data) ? data : []);
         } else {
-          const res = await fetch(`${API_BASE}/users`);
+          const res = await fetch(`${API_BASE}/bookings`);
           if (res.ok) {
             const data = await res.json();
             setItems(Array.isArray(data) ? data : []);
@@ -48,9 +44,11 @@ const UserList: React.FC = () => {
         }
       } catch (err) {
         setItems([]);
+      } finally {
+        setLoading(false);
       }
     };
-    fetchUsers();
+    fetchReservations();
   }, []);
 
   const filtered = useMemo(() => {
@@ -58,57 +56,74 @@ const UserList: React.FC = () => {
     if (query) {
       const q = query.toLowerCase();
       out = out.filter(
-        (u) =>
-          u.name.toLowerCase().includes(q) ||
-          u.email.toLowerCase().includes(q) ||
-          String(u.id).includes(q)
+        (r) =>
+          (r.customerName || "").toLowerCase().includes(q) ||
+          String(r.id).includes(q)
       );
     }
-    if (filterRole)
-      out = out.filter(
-        (u) => (u.role || "").toLowerCase() === filterRole.toLowerCase()
-      );
+    if (filterDate) {
+      out = out.filter((r) => r.screening?.date?.startsWith(filterDate));
+    }
     return out;
-  }, [items, query, filterRole]);
+  }, [items, query, filterDate]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / itemsPerPage));
+
   useEffect(() => {
     if (page > totalPages) setPage(totalPages);
   }, [totalPages]);
+
   const pageItems = filtered.slice(
     (page - 1) * itemsPerPage,
     page * itemsPerPage
   );
 
   const handleDelete = async (id: number) => {
+    // try backend DELETE, otherwise remove locally
     try {
       if (import.meta.env.VITE_STATIC_MOCKS) {
-        setItems((s) => s.filter((u) => u.id !== id));
+        setItems((s) => s.filter((i) => i.id !== id));
         return;
       }
-      const res = await fetch(`${API_BASE}/users/${id}`, { method: "DELETE" });
-      if (res.ok) setItems((s) => s.filter((u) => u.id !== id));
-      else setItems((s) => s.filter((u) => u.id !== id));
+      const res = await fetch(`${API_BASE}/bookings/${id}`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        setItems((s) => s.filter((i) => i.id !== id));
+      } else {
+        setItems((s) => s.filter((i) => i.id !== id));
+      }
     } catch (err) {
-      setItems((s) => s.filter((u) => u.id !== id));
+      setItems((s) => s.filter((i) => i.id !== id));
     }
   };
 
-  const handleSave = (u: User) => {
-    const exists = items.find((i) => i.id === u.id);
-    if (exists) setItems((s) => s.map((i) => (i.id === u.id ? u : i)));
-    else setItems((s) => [u, ...s]);
+  const handleSave = (updated: Reservation) => {
+    const exists = items.find((i) => i.id === updated.id);
+    if (exists) {
+      setItems((s) => s.map((i) => (i.id === updated.id ? updated : i)));
+    } else {
+      setItems((s) => [updated, ...s]);
+    }
     setEditing(null);
   };
 
-  const exportCSV = (list: User[]) => {
-    const header = ["id", "name", "email", "role", "createdAt"];
-    const rows = list.map((u) => [
-      u.id,
-      u.name,
-      u.email,
-      u.role || "",
-      u.createdAt || "",
+  const exportCSV = (list: Reservation[]) => {
+    const header = [
+      "id",
+      "customerName",
+      "screeningDate",
+      "start",
+      "seats",
+      "createdAt",
+    ];
+    const rows = list.map((r) => [
+      r.id,
+      r.customerName ?? "",
+      r.screening?.date ?? "",
+      r.screening?.start ?? "",
+      (r.seats || []).map((s) => `${s.row}-${s.column}`).join("|") || "",
+      r.createdAt || "",
     ]);
     const csv = [header, ...rows]
       .map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(","))
@@ -117,18 +132,19 @@ const UserList: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "users_report.csv";
+    a.download = "bookings_report.csv";
     a.click();
     URL.revokeObjectURL(url);
   };
 
   return (
     <Container className="py-4">
-      <h2 className="mb-3">Usuarios</h2>
+      <h2 className="mb-3">Reservas</h2>
+
       <Row className="mb-3">
         <Col md={4}>
           <Form.Control
-            placeholder="Buscar por nombre, email o id"
+            placeholder="Buscar por nombre o id"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -138,10 +154,10 @@ const UserList: React.FC = () => {
         </Col>
         <Col md={3}>
           <Form.Control
-            placeholder="Filtrar por rol"
-            value={filterRole}
+            type="date"
+            value={filterDate}
             onChange={(e) => {
-              setFilterRole(e.target.value);
+              setFilterDate(e.target.value);
               setPage(1);
             }}
           />
@@ -160,20 +176,28 @@ const UserList: React.FC = () => {
           </Form.Select>
         </Col>
         <Col md={3} className="text-end">
-          <Button onClick={() => exportCSV(filtered)}>Exportar CSV</Button>
+          <Button variant="secondary" onClick={() => exportCSV(filtered)}>
+            Exportar CSV
+          </Button>
           <Button
             className="ms-2"
             onClick={() =>
               setEditing({
                 id: Date.now(),
-                name: "",
-                email: "",
-                role: "",
+                screening: {
+                  idScreening: 0,
+                  date: new Date().toISOString().split("T")[0],
+                  start: "",
+                  end: "",
+                  ticketPrice: 0,
+                },
+                seats: [],
+                customerName: "",
                 createdAt: new Date().toISOString(),
-              })
+              } as Reservation)
             }
           >
-            Nuevo
+            Nueva
           </Button>
         </Col>
       </Row>
@@ -182,28 +206,32 @@ const UserList: React.FC = () => {
         <thead>
           <tr>
             <th>ID</th>
-            <th>Nombre</th>
-            <th>Email</th>
-            <th>Rol</th>
+            <th>Cliente</th>
+            <th>Fecha</th>
+            <th>Inicio</th>
+            <th>Asientos</th>
             <th>Acciones</th>
           </tr>
         </thead>
         <tbody>
-          {pageItems.map((u) => (
-            <tr key={u.id}>
-              <td>{u.id}</td>
-              <td>{u.name}</td>
-              <td>{u.email}</td>
-              <td>{u.role}</td>
+          {pageItems.map((r) => (
+            <tr key={r.id}>
+              <td>{r.id}</td>
+              <td>{r.customerName}</td>
+              <td>{r.screening?.date}</td>
+              <td>{r.screening?.start}</td>
               <td>
-                <Button size="sm" onClick={() => setSelected(u)}>
+                {(r.seats || []).map((s) => `${s.row}-${s.column}`).join(", ")}
+              </td>
+              <td>
+                <Button size="sm" onClick={() => setSelected(r)}>
                   Ver
                 </Button>{" "}
                 <Button
                   size="sm"
                   variant="warning"
                   className="ms-1"
-                  onClick={() => setEditing(u)}
+                  onClick={() => setEditing(r)}
                 >
                   Editar
                 </Button>{" "}
@@ -211,17 +239,17 @@ const UserList: React.FC = () => {
                   size="sm"
                   variant="danger"
                   className="ms-1"
-                  onClick={() => handleDelete(u.id)}
+                  onClick={() => handleDelete(r.id)}
                 >
                   Eliminar
                 </Button>
               </td>
             </tr>
           ))}
-          {pageItems.length === 0 && (
+          {!loading && pageItems.length === 0 && (
             <tr>
-              <td colSpan={5} className="text-center">
-                No hay registros
+              <td colSpan={6} className="text-center">
+                No se encontraron registros
               </td>
             </tr>
           )}
@@ -248,13 +276,16 @@ const UserList: React.FC = () => {
         </Col>
       </Row>
 
-      <Modal show={!!selected} onHide={() => setSelected(null)}>
+      <Modal show={!!selected} onHide={() => setSelected(null)} size="lg">
         <Modal.Header closeButton>
-          <Modal.Title>Detalle Usuario</Modal.Title>
+          <Modal.Title>Detalle Reserva</Modal.Title>
         </Modal.Header>
         <Modal.Body>
           {selected && (
-            <UserView user={selected} onClose={() => setSelected(null)} />
+            <BookingView
+              reservation={selected}
+              onClose={() => setSelected(null)}
+            />
           )}
         </Modal.Body>
       </Modal>
@@ -262,13 +293,13 @@ const UserList: React.FC = () => {
       <Modal show={!!editing} onHide={() => setEditing(null)} size="lg">
         <Modal.Header closeButton>
           <Modal.Title>
-            {editing?.id ? "Editar Usuario" : "Nuevo Usuario"}
+            {editing?.id ? "Editar Reserva" : "Nueva Reserva"}
           </Modal.Title>
         </Modal.Header>
         <Modal.Body>
           {editing && (
-            <UserForm
-              user={editing}
+            <BookingForm
+              reservation={editing}
               onSave={handleSave}
               onCancel={() => setEditing(null)}
             />
@@ -279,4 +310,4 @@ const UserList: React.FC = () => {
   );
 };
 
-export default UserList;
+export default BookingList;

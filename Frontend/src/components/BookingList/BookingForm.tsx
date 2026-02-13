@@ -1,27 +1,7 @@
 import React, { useState } from "react";
 import { Form, Button, Row, Col } from "react-bootstrap";
 
-interface Seat {
-  id: number;
-  row: number;
-  column: number;
-}
-
-interface Screening {
-  idScreening: number;
-  date: string;
-  start: string;
-  end: string;
-  ticketPrice: number;
-}
-
-interface Reservation {
-  id: number;
-  screening: Screening;
-  seats: Seat[];
-  customerName?: string;
-  createdAt?: string;
-}
+import type { Seat, Screening, Reservation } from "./types";
 
 const BookingForm: React.FC<{
   reservation: Reservation;

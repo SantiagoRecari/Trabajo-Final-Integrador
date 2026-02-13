@@ -1,13 +1,7 @@
 import React from "react";
 import { Button } from "react-bootstrap";
 
-interface User {
-  id: number;
-  name: string;
-  email: string;
-  role?: string;
-  createdAt?: string;
-}
+import type { User } from "./types";
 
 const UserView: React.FC<{ user: User; onClose: () => void }> = ({
   user,

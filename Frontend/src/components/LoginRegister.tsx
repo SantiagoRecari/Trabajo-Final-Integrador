@@ -10,9 +10,10 @@ import {
 } from "react-bootstrap";
 import { useAuth } from "../contexts/AuthContext";
 
-export const LoginRegister: React.FC<{ onClose?: () => void }> = ({
-    onClose,
-}) => {
+export const LoginRegister: React.FC<{
+    onClose?: () => void;
+    onShowNotification?: (msg: string) => void;
+}> = ({ onClose, onShowNotification }) => {
     const [isLogin, setIsLogin] = useState(true);
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
@@ -30,6 +31,9 @@ export const LoginRegister: React.FC<{ onClose?: () => void }> = ({
                 await login(email, password);
             } else {
                 await register(name, email, password);
+                if (onShowNotification) {
+                    onShowNotification("Usuario creado correctamente");
+                }
             }
             onClose?.();
         } catch (err: any) {

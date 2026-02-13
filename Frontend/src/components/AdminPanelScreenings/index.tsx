@@ -9,25 +9,9 @@ import {
   Modal,
   InputGroup,
 } from "react-bootstrap";
-
-interface Movie {
-  IdMovie: number;
-  Name: string;
-  Description: string;
-  Length: number;
-  Genre: string;
-  Director: string;
-  Poster: string;
-}
-
-interface Screening {
-  idScreening: number;
-  movieId?: number;
-  date: string; // ISO date or date string
-  start: string; // ISO or time
-  end?: string;
-  ticketPrice: number;
-}
+import type { Screening, Movie } from "./types";
+import ScreeningView from "./ScreeningView";
+import ScreeningForm from "./ScreeningForm";
 
 export const AdminPanelScreenings: React.FC = () => {
   const API_BASE = "http://127.0.0.1:3000/api";
@@ -129,23 +113,24 @@ export const AdminPanelScreenings: React.FC = () => {
     setEditing({ ...s });
   }
 
-  async function handleSaveEdit() {
+  async function handleSaveEdit(data: Partial<Screening>) {
     if (!editing) return;
+    const toSave = { ...editing, ...data };
     setSaving(true);
     setError(null);
     try {
       if (USE_STATIC) {
         setScreenings((s) =>
-          s.map((it) => (it.idScreening === editing.idScreening ? editing : it))
+          s.map((it) => (it.idScreening === toSave.idScreening ? toSave : it))
         );
         setEditing(null);
       } else {
         const res = await fetch(
-          `${API_BASE}/screenings/${editing.idScreening}`,
+          `${API_BASE}/screenings/${toSave.idScreening}`,
           {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(editing),
+            body: JSON.stringify(toSave),
           }
         );
         if (!res.ok) {
@@ -175,16 +160,16 @@ export const AdminPanelScreenings: React.FC = () => {
     setCreating(true);
   }
 
-  async function handleCreateSubmit() {
+  async function handleCreateSubmit(data: Partial<Screening>) {
     setSaving(true);
     setError(null);
     try {
       const payload: any = {
-        movieId: creatingPayload.movieId,
-        date: creatingPayload.date,
-        start: creatingPayload.start,
-        end: creatingPayload.end,
-        ticketPrice: creatingPayload.ticketPrice,
+        movieId: data.movieId,
+        date: data.date,
+        start: data.start,
+        end: data.end,
+        ticketPrice: data.ticketPrice,
       };
       if (USE_STATIC) {
         const created: Screening = {
@@ -512,57 +497,13 @@ export const AdminPanelScreenings: React.FC = () => {
         <Modal.Header closeButton>
           <Modal.Title>Detalle de función</Modal.Title>
         </Modal.Header>
-        <Modal.Body>
-          {viewing && (
-            <>
-              <Row>
-                <Col md={8}>
-                  <h5>Función #{viewing.idScreening}</h5>
-                  <p>
-                    <strong>Película:</strong>{" "}
-                    {movies.find((m) => m.IdMovie === viewing.movieId)?.Name ??
-                      viewing.movieId}
-                  </p>
-                  <p>
-                    <strong>Fecha:</strong>{" "}
-                    {new Date(viewing.date).toLocaleDateString()}
-                  </p>
-                  <p>
-                    <strong>Inicio:</strong>{" "}
-                    {new Date(viewing.start).toLocaleTimeString()}
-                  </p>
-                  <p>
-                    <strong>Fin:</strong>{" "}
-                    {viewing.end
-                      ? new Date(viewing.end).toLocaleTimeString()
-                      : "-"}
-                  </p>
-                  <p>
-                    <strong>Precio:</strong> ${viewing.ticketPrice}
-                  </p>
-                </Col>
-                <Col md={4}>
-                  {movies.find((m) => m.IdMovie === viewing.movieId)
-                    ?.Poster && (
-                    <img
-                      src={
-                        movies.find((m) => m.IdMovie === viewing.movieId)!
-                          .Poster
-                      }
-                      alt="poster"
-                      style={{ maxWidth: "100%", borderRadius: 6 }}
-                    />
-                  )}
-                </Col>
-              </Row>
-            </>
-          )}
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="secondary" onClick={() => setViewing(null)}>
-            Cerrar
-          </Button>
-        </Modal.Footer>
+        {viewing && (
+          <ScreeningView
+            screening={viewing}
+            movie={movies.find((m) => m.IdMovie === viewing.movieId)}
+            onClose={() => setViewing(null)}
+          />
+        )}
       </Modal>
 
       {/* Edit modal */}
@@ -574,108 +515,15 @@ export const AdminPanelScreenings: React.FC = () => {
         </Modal.Header>
         <Modal.Body>
           {editing && (
-            <Form>
-              <Form.Group className="mb-2">
-                <Form.Label>Película</Form.Label>
-                <Form.Select
-                  value={String(editing.movieId ?? "")}
-                  onChange={(e) =>
-                    setEditing({
-                      ...editing,
-                      movieId: Number(e.target.value || 0),
-                    })
-                  }
-                >
-                  <option value="">-- seleccionar --</option>
-                  {movies.map((m) => (
-                    <option key={m.IdMovie} value={m.IdMovie}>
-                      {m.Name}
-                    </option>
-                  ))}
-                </Form.Select>
-              </Form.Group>
-
-              <Form.Group className="mb-2">
-                <Form.Label>Fecha</Form.Label>
-                <Form.Control
-                  type="date"
-                  value={editing.date ? editing.date.slice(0, 10) : ""}
-                  onChange={(e) =>
-                    setEditing({ ...editing, date: e.target.value })
-                  }
-                />
-              </Form.Group>
-
-              <Form.Group className="mb-2">
-                <Form.Label>Hora Inicio</Form.Label>
-                <Form.Control
-                  type="time"
-                  value={
-                    editing.start
-                      ? new Date(editing.start).toISOString().slice(11, 16)
-                      : ""
-                  }
-                  onChange={(e) => {
-                    const datePart = (
-                      editing.date || new Date().toISOString()
-                    ).slice(0, 10);
-                    const iso = new Date(
-                      `${datePart}T${e.target.value}:00`
-                    ).toISOString();
-                    setEditing({ ...editing, start: iso });
-                  }}
-                />
-              </Form.Group>
-
-              <Form.Group className="mb-2">
-                <Form.Label>Hora Fin</Form.Label>
-                <Form.Control
-                  type="time"
-                  value={
-                    editing.end
-                      ? new Date(editing.end).toISOString().slice(11, 16)
-                      : ""
-                  }
-                  onChange={(e) => {
-                    const datePart = (
-                      editing.date || new Date().toISOString()
-                    ).slice(0, 10);
-                    const iso = new Date(
-                      `${datePart}T${e.target.value}:00`
-                    ).toISOString();
-                    setEditing({ ...editing, end: iso });
-                  }}
-                />
-              </Form.Group>
-
-              <Form.Group className="mb-2">
-                <Form.Label>Precio</Form.Label>
-                <Form.Control
-                  type="number"
-                  value={editing.ticketPrice ?? 0}
-                  onChange={(e) =>
-                    setEditing({
-                      ...editing,
-                      ticketPrice: Number(e.target.value),
-                    })
-                  }
-                />
-              </Form.Group>
-            </Form>
+            <ScreeningForm
+              initialData={editing}
+              movies={movies}
+              onSave={handleSaveEdit}
+              onCancel={() => setEditing(null)}
+              saving={saving}
+            />
           )}
         </Modal.Body>
-        <Modal.Footer>
-          <Button
-            variant="secondary"
-            onClick={() => setEditing(null)}
-            disabled={saving}
-          >
-            Cancelar
-          </Button>
-          <Button variant="primary" onClick={handleSaveEdit} disabled={saving}>
-            Guardar
-          </Button>
-        </Modal.Footer>
       </Modal>
 
       {/* Create modal */}
@@ -684,116 +532,14 @@ export const AdminPanelScreenings: React.FC = () => {
           <Modal.Title>Crear nueva función</Modal.Title>
         </Modal.Header>
         <Modal.Body>
-          <Form>
-            <Form.Group className="mb-2">
-              <Form.Label>Película</Form.Label>
-              <Form.Select
-                value={String(creatingPayload.movieId ?? "")}
-                onChange={(e) =>
-                  setCreatingPayload({
-                    ...creatingPayload,
-                    movieId: Number(e.target.value || 0),
-                  })
-                }
-              >
-                <option value="">-- seleccionar --</option>
-                {movies.map((m) => (
-                  <option key={m.IdMovie} value={m.IdMovie}>
-                    {m.Name}
-                  </option>
-                ))}
-              </Form.Select>
-            </Form.Group>
-
-            <Form.Group className="mb-2">
-              <Form.Label>Fecha</Form.Label>
-              <Form.Control
-                type="date"
-                value={(creatingPayload.date ?? "").slice(0, 10)}
-                onChange={(e) =>
-                  setCreatingPayload({
-                    ...creatingPayload,
-                    date: e.target.value,
-                  })
-                }
-              />
-            </Form.Group>
-
-            <Form.Group className="mb-2">
-              <Form.Label>Hora Inicio</Form.Label>
-              <Form.Control
-                type="time"
-                value={
-                  creatingPayload.start
-                    ? new Date(creatingPayload.start)
-                        .toISOString()
-                        .slice(11, 16)
-                    : ""
-                }
-                onChange={(e) => {
-                  const datePart = (
-                    creatingPayload.date || new Date().toISOString()
-                  ).slice(0, 10);
-                  const iso = new Date(
-                    `${datePart}T${e.target.value}:00`
-                  ).toISOString();
-                  setCreatingPayload({ ...creatingPayload, start: iso });
-                }}
-              />
-            </Form.Group>
-
-            <Form.Group className="mb-2">
-              <Form.Label>Hora Fin</Form.Label>
-              <Form.Control
-                type="time"
-                value={
-                  creatingPayload.end
-                    ? new Date(creatingPayload.end).toISOString().slice(11, 16)
-                    : ""
-                }
-                onChange={(e) => {
-                  const datePart = (
-                    creatingPayload.date || new Date().toISOString()
-                  ).slice(0, 10);
-                  const iso = new Date(
-                    `${datePart}T${e.target.value}:00`
-                  ).toISOString();
-                  setCreatingPayload({ ...creatingPayload, end: iso });
-                }}
-              />
-            </Form.Group>
-
-            <Form.Group className="mb-2">
-              <Form.Label>Precio</Form.Label>
-              <Form.Control
-                type="number"
-                value={creatingPayload.ticketPrice ?? 0}
-                onChange={(e) =>
-                  setCreatingPayload({
-                    ...creatingPayload,
-                    ticketPrice: Number(e.target.value),
-                  })
-                }
-              />
-            </Form.Group>
-          </Form>
+          <ScreeningForm
+            initialData={creatingPayload}
+            movies={movies}
+            onSave={handleCreateSubmit}
+            onCancel={() => setCreating(false)}
+            saving={saving}
+          />
         </Modal.Body>
-        <Modal.Footer>
-          <Button
-            variant="secondary"
-            onClick={() => setCreating(false)}
-            disabled={saving}
-          >
-            Cancelar
-          </Button>
-          <Button
-            variant="primary"
-            onClick={handleCreateSubmit}
-            disabled={saving}
-          >
-            Crear
-          </Button>
-        </Modal.Footer>
       </Modal>
     </Container>
   );

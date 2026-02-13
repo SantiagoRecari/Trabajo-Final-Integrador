@@ -1,13 +1,7 @@
 import React, { useState } from "react";
 import { Form, Button } from "react-bootstrap";
 
-interface User {
-  id: number;
-  name: string;
-  email: string;
-  role?: string;
-  createdAt?: string;
-}
+import type { User } from "./types";
 
 const UserForm: React.FC<{
   user: User;

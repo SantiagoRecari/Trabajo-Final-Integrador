@@ -9,14 +9,9 @@ import {
   Modal,
   InputGroup,
 } from "react-bootstrap";
-
-interface Room {
-  idRoom: number;
-  Name: string;
-  Capacity: number;
-  Location?: string;
-  Layout?: string;
-}
+import type { Room } from "./types";
+import { RoomView } from "./RoomView";
+import { RoomForm } from "./RoomForm";
 
 export const AdminPanelRoom: React.FC = () => {
   const API_BASE = "http://127.0.0.1:3000/api";
@@ -115,21 +110,22 @@ export const AdminPanelRoom: React.FC = () => {
     setEditing({ ...r });
   }
 
-  async function handleSaveEdit() {
+  async function handleSaveEdit(data: Partial<Room>) {
     if (!editing) return;
+    const toSave = { ...editing, ...data };
     setSaving(true);
     setError(null);
     try {
       if (USE_STATIC) {
         setRooms((s) =>
-          s.map((r) => (r.idRoom === editing.idRoom ? editing : r))
+          s.map((r) => (r.idRoom === toSave.idRoom ? toSave : r))
         );
         setEditing(null);
       } else {
-        const res = await fetch(`${API_BASE}/rooms/${editing.idRoom}`, {
+        const res = await fetch(`${API_BASE}/rooms/${toSave.idRoom}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(editing),
+          body: JSON.stringify(toSave),
         });
         if (!res.ok) {
           const text = await res.text();
@@ -157,15 +153,15 @@ export const AdminPanelRoom: React.FC = () => {
     setCreating(true);
   }
 
-  async function handleCreateSubmit() {
+  async function handleCreateSubmit(data: Partial<Room>) {
     setSaving(true);
     setError(null);
     try {
       const payload = {
-        Name: creatingPayload.Name,
-        Capacity: creatingPayload.Capacity,
-        Location: creatingPayload.Location,
-        Layout: creatingPayload.Layout,
+        Name: data.Name,
+        Capacity: data.Capacity,
+        Location: data.Location,
+        Layout: data.Layout,
       };
       if (USE_STATIC) {
         const created: Room = {
@@ -465,33 +461,9 @@ export const AdminPanelRoom: React.FC = () => {
         <Modal.Header closeButton>
           <Modal.Title>Detalle de sala</Modal.Title>
         </Modal.Header>
-        <Modal.Body>
-          {viewing && (
-            <>
-              <Row>
-                <Col md={8}>
-                  <h5>
-                    Sala #{viewing.idRoom} - {viewing.Name}
-                  </h5>
-                  <p>
-                    <strong>Capacidad:</strong> {viewing.Capacity}
-                  </p>
-                  <p>
-                    <strong>Ubicación:</strong> {viewing.Location ?? "-"}
-                  </p>
-                  <p>
-                    <strong>Layout:</strong> {viewing.Layout ?? "-"}
-                  </p>
-                </Col>
-              </Row>
-            </>
-          )}
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="secondary" onClick={() => setViewing(null)}>
-            Cerrar
-          </Button>
-        </Modal.Footer>
+        {viewing && (
+          <RoomView room={viewing} onClose={() => setViewing(null)} />
+        )}
       </Modal>
 
       {/* Edit modal */}
@@ -503,59 +475,14 @@ export const AdminPanelRoom: React.FC = () => {
         </Modal.Header>
         <Modal.Body>
           {editing && (
-            <Form>
-              <Form.Group className="mb-2">
-                <Form.Label>Nombre</Form.Label>
-                <Form.Control
-                  value={editing.Name ?? ""}
-                  onChange={(e) =>
-                    setEditing({ ...editing, Name: e.target.value })
-                  }
-                />
-              </Form.Group>
-              <Form.Group className="mb-2">
-                <Form.Label>Capacidad</Form.Label>
-                <Form.Control
-                  type="number"
-                  value={editing.Capacity ?? 0}
-                  onChange={(e) =>
-                    setEditing({ ...editing, Capacity: Number(e.target.value) })
-                  }
-                />
-              </Form.Group>
-              <Form.Group className="mb-2">
-                <Form.Label>Ubicación</Form.Label>
-                <Form.Control
-                  value={editing.Location ?? ""}
-                  onChange={(e) =>
-                    setEditing({ ...editing, Location: e.target.value })
-                  }
-                />
-              </Form.Group>
-              <Form.Group className="mb-2">
-                <Form.Label>Layout</Form.Label>
-                <Form.Control
-                  value={editing.Layout ?? ""}
-                  onChange={(e) =>
-                    setEditing({ ...editing, Layout: e.target.value })
-                  }
-                />
-              </Form.Group>
-            </Form>
+            <RoomForm
+              initialData={editing}
+              onSave={handleSaveEdit}
+              onCancel={() => setEditing(null)}
+              saving={saving}
+            />
           )}
         </Modal.Body>
-        <Modal.Footer>
-          <Button
-            variant="secondary"
-            onClick={() => setEditing(null)}
-            disabled={saving}
-          >
-            Cancelar
-          </Button>
-          <Button variant="primary" onClick={handleSaveEdit} disabled={saving}>
-            Guardar
-          </Button>
-        </Modal.Footer>
       </Modal>
 
       {/* Create modal */}
@@ -564,74 +491,13 @@ export const AdminPanelRoom: React.FC = () => {
           <Modal.Title>Crear nueva sala</Modal.Title>
         </Modal.Header>
         <Modal.Body>
-          <Form>
-            <Form.Group className="mb-2">
-              <Form.Label>Nombre</Form.Label>
-              <Form.Control
-                value={creatingPayload.Name ?? ""}
-                onChange={(e) =>
-                  setCreatingPayload({
-                    ...creatingPayload,
-                    Name: e.target.value,
-                  })
-                }
-              />
-            </Form.Group>
-            <Form.Group className="mb-2">
-              <Form.Label>Capacidad</Form.Label>
-              <Form.Control
-                type="number"
-                value={creatingPayload.Capacity ?? 0}
-                onChange={(e) =>
-                  setCreatingPayload({
-                    ...creatingPayload,
-                    Capacity: Number(e.target.value),
-                  })
-                }
-              />
-            </Form.Group>
-            <Form.Group className="mb-2">
-              <Form.Label>Ubicación</Form.Label>
-              <Form.Control
-                value={creatingPayload.Location ?? ""}
-                onChange={(e) =>
-                  setCreatingPayload({
-                    ...creatingPayload,
-                    Location: e.target.value,
-                  })
-                }
-              />
-            </Form.Group>
-            <Form.Group className="mb-2">
-              <Form.Label>Layout</Form.Label>
-              <Form.Control
-                value={creatingPayload.Layout ?? ""}
-                onChange={(e) =>
-                  setCreatingPayload({
-                    ...creatingPayload,
-                    Layout: e.target.value,
-                  })
-                }
-              />
-            </Form.Group>
-          </Form>
+          <RoomForm
+            initialData={creatingPayload}
+            onSave={handleCreateSubmit}
+            onCancel={() => setCreating(false)}
+            saving={saving}
+          />
         </Modal.Body>
-        <Modal.Footer>
-          <Button
-            variant="secondary"
-            onClick={() => setCreating(false)}
-            disabled={saving}
-          >
-            Cancelar
-          </Button>
-          <Button
-            variant="primary"
-            onClick={handleCreateSubmit}
-            disabled={saving}
-          >
-            Crear
-          </Button>
-        </Modal.Footer>
       </Modal>
     </Container>
   );
