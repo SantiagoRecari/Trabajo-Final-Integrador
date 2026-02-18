@@ -9,7 +9,13 @@ class ScreeningController {
     }
     async getAllScreenings(req, res) {
         try {
-            const screenings = await this.screeningService.getScreenings();
+            const { movieId } = req.query;
+            console.log("Query params:", req.query);
+            console.log("movieId value:", movieId, "Type:", typeof movieId);
+            const numMovieId = movieId ? Number(movieId) : undefined;
+            console.log("Converted movieId:", numMovieId);
+            const screenings = await this.screeningService.getScreenings(numMovieId);
+            console.log("Screenings returned:", screenings);
             return res.status(200).json(screenings);
         }
         catch (error) {
@@ -45,7 +51,7 @@ class ScreeningController {
                 end,
                 ticketPrice,
                 movieId,
-                roomId
+                roomId,
             });
             return res.status(201).json(createdScreening);
         }
@@ -83,7 +89,7 @@ class ScreeningController {
                 end,
                 ticketPrice,
                 movieId,
-                roomId
+                roomId,
             });
             if (result) {
                 return res.status(200).json(result);

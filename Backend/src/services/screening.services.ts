@@ -10,13 +10,20 @@ import { Seat } from "../models/seat.model";
 import { Op } from "sequelize";
 
 export class ScreeningService {
-  
   async getScreeningById(id: number): Promise<Screening | null> {
     return await Screening.findByPk(id, { include: ["movie", "room"] });
   }
 
-  async getScreenings(): Promise<Screening[]> {
-    return await Screening.findAll({ include: ["movie", "room"] });
+  async getScreenings(movieId?: number): Promise<Screening[]> {
+    const whereClause: { movieId?: number } = {};
+    if (movieId) {
+      whereClause.movieId = movieId;
+    }
+    const result = await Screening.findAll({
+      where: whereClause,
+      include: ["movie", "room"],
+    });
+    return result;
   }
 
   async createScreening(data: Partial<Screening>): Promise<Screening> {
@@ -25,7 +32,7 @@ export class ScreeningService {
 
   async updateScreening(
     id: number,
-    data: Partial<Screening>
+    data: Partial<Screening>,
   ): Promise<Screening | null> {
     const screening = await Screening.findByPk(id);
     if (!screening) return null;
@@ -38,12 +45,12 @@ export class ScreeningService {
   }
 
   async getOccupiedSeats(
-    screeningId: number
+    screeningId: number,
   ): Promise<{ row: number; column: number }[]> {
     const reservations = await Reservation.findAll({
-      where: { 
-          screeningId, 
-          status: { [Op.ne]: "Canceled" } 
+      where: {
+        screeningId,
+        status: { [Op.ne]: "Canceled" },
       },
       include: [
         {

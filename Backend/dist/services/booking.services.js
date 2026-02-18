@@ -9,7 +9,15 @@ const database_1 = require("../config/database");
 const sequelize_1 = require("sequelize");
 class BookingService {
     async listReservations() {
-        return await reservation_model_1.Reservation.findAll({ include: ["screening", "reservationSeats"] });
+        return await reservation_model_1.Reservation.findAll({
+            include: [
+                "screening",
+                {
+                    model: reservation_seat_model_1.ReservationSeat,
+                    include: ["seat"]
+                }
+            ]
+        });
     }
     async getReservationById(id) {
         return await reservation_model_1.Reservation.findByPk(id, { include: ["screening", "reservationSeats"] });

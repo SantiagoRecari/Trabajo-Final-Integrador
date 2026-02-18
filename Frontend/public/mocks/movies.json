@@ -1,20 +1,26 @@
 [
   {
-    "IdMovie": 1,
-    "Name": "La Gran Aventura",
-    "Description": "Una película de aventura épica.",
-    "Length": 120,
-    "Genre": "Aventura",
-    "Director": "Juan Pérez",
-    "Poster": "https://via.placeholder.com/300x450?text=La+Gran+Aventura"
+    "idMovie": 1,
+    "name": "La Gran Aventura",
+    "description": "Una película de aventura épica.",
+    "length": 120,
+    "genre": "Aventura",
+    "categorie": "PG-13",
+    "director": "Juan Pérez",
+    "lenguage": "Español",
+    "subtitles": false,
+    "poster": "https://via.placeholder.com/300x450?text=La+Gran+Aventura"
   },
   {
-    "IdMovie": 2,
-    "Name": "Comedia en Casa",
-    "Description": "Risas garantizadas.",
-    "Length": 95,
-    "Genre": "Comedia",
-    "Director": "Ana Gómez",
-    "Poster": "https://via.placeholder.com/300x450?text=Comedia+en+Casa"
+    "idMovie": 2,
+    "name": "Comedia en Casa",
+    "description": "Risas garantizadas.",
+    "length": 95,
+    "genre": "Comedia",
+    "categorie": "PG",
+    "director": "Ana Gómez",
+    "lenguage": "Español",
+    "subtitles": false,
+    "poster": "https://via.placeholder.com/300x450?text=Comedia+en+Casa"
   }
 ]

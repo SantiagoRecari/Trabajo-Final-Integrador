@@ -12,9 +12,16 @@ export async function getMovies() {
   return fetchJson(`${API_BASE}/movies`);
 }
 
-export async function getScreenings() {
-  if (USE_STATIC) return fetchJson("/mocks/screenings.json");
-  return fetchJson(`${API_BASE}/screenings`);
+export async function getScreenings(movieId?: number) {
+  if (USE_STATIC) {
+    const allScreenings = await fetchJson("/mocks/screenings.json");
+    if (movieId) {
+      return allScreenings.filter((s: any) => s.movieId === movieId);
+    }
+    return allScreenings;
+  }
+  const url = movieId ? `${API_BASE}/screenings?movieId=${movieId}` : `${API_BASE}/screenings`;
+  return fetchJson(url);
 }
 
 export async function getSeats(screeningId: number) {

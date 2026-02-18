@@ -8,7 +8,15 @@ import { Op } from "sequelize";
 export class BookingService {
   
   async listReservations(): Promise<Reservation[]> {
-    return await Reservation.findAll({ include: ["screening", "reservationSeats"] });
+    return await Reservation.findAll({
+      include: [
+        "screening",
+        {
+          model: ReservationSeat,
+          include: ["seat"]
+        }
+      ]
+    });
   }
 
   async getReservationById(id: number): Promise<Reservation | null> {

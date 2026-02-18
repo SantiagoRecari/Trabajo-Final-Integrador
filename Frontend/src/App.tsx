@@ -282,7 +282,7 @@ function AppContent() {
           }
         />
         <Route
-          path="/cartelera"
+          path="/cartelera/:idMovie?"
           element={
             <RequireAuth>
               <Cartelera

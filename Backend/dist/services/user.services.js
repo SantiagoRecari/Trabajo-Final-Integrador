@@ -9,7 +9,6 @@ class UserService {
     }
     async getUserByEmail(email) {
         const user = await user_model_1.User.findOne({ where: { email } });
-        console.log(`Debug: getUserByEmail(${email}) found:`, user ? user.toJSON() : "null");
         return user;
     }
     async createUser(userData) {

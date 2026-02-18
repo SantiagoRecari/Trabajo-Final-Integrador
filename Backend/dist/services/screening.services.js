@@ -15,8 +15,18 @@ class ScreeningService {
     async getScreeningById(id) {
         return await screening_model_1.Screening.findByPk(id, { include: ["movie", "room"] });
     }
-    async getScreenings() {
-        return await screening_model_1.Screening.findAll({ include: ["movie", "room"] });
+    async getScreenings(movieId) {
+        const whereClause = {};
+        if (movieId) {
+            whereClause.movieId = movieId;
+        }
+        console.log("Service getScreenings - whereClause:", whereClause);
+        const result = await screening_model_1.Screening.findAll({
+            where: whereClause,
+            include: ["movie", "room"],
+        });
+        console.log("Service getScreenings - result count:", result.length);
+        return result;
     }
     async createScreening(data) {
         return await screening_model_1.Screening.create(data);
@@ -35,7 +45,7 @@ class ScreeningService {
         const reservations = await reservation_model_1.Reservation.findAll({
             where: {
                 screeningId,
-                status: { [sequelize_1.Op.ne]: "Canceled" }
+                status: { [sequelize_1.Op.ne]: "Canceled" },
             },
             include: [
                 {

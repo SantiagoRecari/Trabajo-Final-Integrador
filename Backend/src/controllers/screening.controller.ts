@@ -9,7 +9,9 @@ export class ScreeningController {
 
   async getAllScreenings(req: Request, res: Response): Promise<Response> {
     try {
-      const screenings = await this.screeningService.getScreenings();
+      const { movieId } = req.query;
+      const numMovieId = movieId ? Number(movieId) : undefined;
+      const screenings = await this.screeningService.getScreenings(numMovieId);
       return res.status(200).json(screenings);
     } catch (error: any) {
       return res.status(500).json({ message: error.message });
@@ -22,7 +24,7 @@ export class ScreeningController {
     const id = Number(rawId);
     if (Number.isNaN(id))
       return res.status(400).json({ message: "Invalid id param" });
-    
+
     try {
       const screening = await this.screeningService.getScreeningById(id);
       if (screening) {
@@ -37,14 +39,15 @@ export class ScreeningController {
 
   async createScreening(req: Request, res: Response): Promise<Response> {
     try {
-      const { idScreening, date, start, end, ticketPrice, movieId, roomId } = req.body;
+      const { idScreening, date, start, end, ticketPrice, movieId, roomId } =
+        req.body;
       const createdScreening = await this.screeningService.createScreening({
         date,
         start,
         end,
         ticketPrice,
         movieId,
-        roomId
+        roomId,
       });
       return res.status(201).json(createdScreening);
     } catch (error: any) {
@@ -58,7 +61,7 @@ export class ScreeningController {
     const id = Number(rawId);
     if (Number.isNaN(id))
       return res.status(400).json({ message: "Invalid id param" });
-    
+
     try {
       const occupied = await this.screeningService.getOccupiedSeats(id);
       return res.status(200).json({ occupied });
@@ -73,7 +76,7 @@ export class ScreeningController {
     const id = Number(rawId);
     if (Number.isNaN(id))
       return res.status(400).json({ message: "Invalid id param" });
-    
+
     try {
       const { date, start, end, ticketPrice, movieId, roomId } = req.body;
       const result = await this.screeningService.updateScreening(id, {
@@ -82,7 +85,7 @@ export class ScreeningController {
         end,
         ticketPrice,
         movieId,
-        roomId
+        roomId,
       });
       if (result) {
         return res.status(200).json(result);
@@ -100,7 +103,7 @@ export class ScreeningController {
     const id = Number(rawId);
     if (Number.isNaN(id))
       return res.status(400).json({ message: "Invalid id param" });
-    
+
     try {
       const success = await this.screeningService.deleteScreening(id);
       if (success) {

@@ -80,9 +80,9 @@ export const Historial: React.FC = () => {
                       <strong>🎟️ Asientos:</strong>
                       <br />
                       <small>
-                        {b.seat
+                        {b.reservationSeats
                           ?.map(
-                            (s: any) => `Fila ${s.row}, Asiento ${s.column}`
+                            (rs: any) => `Fila ${rs.seat.row}, Asiento ${rs.seat.column}`
                           )
                           .join(" | ")}
                       </small>
