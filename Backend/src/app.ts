@@ -6,10 +6,17 @@ import screeningRoutes from "./routes/screening.routes";
 import userRoutes from "./routes/user.routes";
 import bookingRoutes from "./routes/booking.routes";
 import seedRoutes from "./routes/seed.routes";
+import roomRoutes from "./routes/room.routes";
 
 const app = express();
 
-app.use(cors({ origin: "*", methods: ["GET", "POST", "PUT", "DELETE"], credentials: true }));
+app.use(
+  cors({
+    origin: "*",
+    methods: ["GET", "POST", "PUT", "DELETE"],
+    credentials: true,
+  }),
+);
 app.use(express.json());
 
 app.use("/api", movieRoutes);
@@ -18,6 +25,7 @@ app.use("/api", screeningRoutes);
 app.use("/api", userRoutes);
 app.use("/api", bookingRoutes);
 app.use("/api", seedRoutes);
+app.use("/api", roomRoutes);
 
 app.get("/", (req, res) => res.send("API Mock Server running"));
 

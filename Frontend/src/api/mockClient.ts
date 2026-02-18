@@ -20,13 +20,20 @@ export async function getScreenings(movieId?: number) {
     }
     return allScreenings;
   }
-  const url = movieId ? `${API_BASE}/screenings?movieId=${movieId}` : `${API_BASE}/screenings`;
+  const url = movieId
+    ? `${API_BASE}/screenings?movieId=${movieId}`
+    : `${API_BASE}/screenings`;
   return fetchJson(url);
 }
 
 export async function getSeats(screeningId: number) {
   if (USE_STATIC) return fetchJson(`/mocks/seats-${screeningId}.json`);
   return fetchJson(`${API_BASE}/screenings/${screeningId}/seats`);
+}
+
+export async function getRoomSeats(roomId: number) {
+  if (USE_STATIC) return fetchJson(`/mocks/seats-${roomId}.json`);
+  return fetchJson(`${API_BASE}/rooms/${roomId}/seats`);
 }
 
 export async function login(email: string, password: string) {

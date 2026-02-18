@@ -20,12 +20,10 @@ class ScreeningService {
         if (movieId) {
             whereClause.movieId = movieId;
         }
-        console.log("Service getScreenings - whereClause:", whereClause);
         const result = await screening_model_1.Screening.findAll({
             where: whereClause,
             include: ["movie", "room"],
         });
-        console.log("Service getScreenings - result count:", result.length);
         return result;
     }
     async createScreening(data) {

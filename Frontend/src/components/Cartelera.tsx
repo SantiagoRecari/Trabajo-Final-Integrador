@@ -57,7 +57,6 @@ export const Cartelera: React.FC<{
     if (selectedMovie) {
       const fetchScreenings = async () => {
         const data = await getScreenings(selectedMovie.idMovie);
-        console.log(`Screenings for movie ${selectedMovie.idMovie}:`, data);
         setScreenings(data || []);
       };
       fetchScreenings();

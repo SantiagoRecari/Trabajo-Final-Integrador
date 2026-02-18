@@ -10,12 +10,8 @@ class ScreeningController {
     async getAllScreenings(req, res) {
         try {
             const { movieId } = req.query;
-            console.log("Query params:", req.query);
-            console.log("movieId value:", movieId, "Type:", typeof movieId);
             const numMovieId = movieId ? Number(movieId) : undefined;
-            console.log("Converted movieId:", numMovieId);
             const screenings = await this.screeningService.getScreenings(numMovieId);
-            console.log("Screenings returned:", screenings);
             return res.status(200).json(screenings);
         }
         catch (error) {
