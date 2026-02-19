@@ -3,10 +3,30 @@ import bookingService from "../services/booking.services";
 
 export const getBookings = async (req: Request, res: Response) => {
   try {
-      const reservations = await bookingService.listReservations();
-      return res.status(200).json(reservations);
+    const user = (req as any).user;
+    const userId = user?.idUser;
+
+    if (!userId) {
+      return res.status(401).json({ message: "User not authenticated" });
+    }
+
+    const reservations = await bookingService.listReservationsByUser(userId);
+    return res.status(200).json(reservations);
   } catch (error: any) {
-      return res.status(500).json({ message: error.message });
+    return res.status(500).json({ message: error.message });
+  }
+};
+
+export const getAllBookingsAdmin = async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user; // Ensure user is authenticated, though not for filtering
+    if (!user) {
+      return res.status(401).json({ message: "User not authenticated" });
+    }
+    const reservations = await bookingService.listAllReservations();
+    return res.status(200).json(reservations);
+  } catch (error: any) {
+    return res.status(500).json({ message: error.message });
   }
 };
 
@@ -17,14 +37,14 @@ export const createBooking = async (req: Request, res: Response) => {
   if (!screening || !seats) {
     return res.status(400).json({ message: "Missing screening or seats" });
   }
-  
+
   // If we require auth, user should exist. If not enforced yet, handle gracefully or enforce.
-  const userId = user?.idUser; 
+  const userId = user?.idUser;
   if (!userId) {
-      // For now, if no auth, maybe use a default or fail. 
-      // The original code didn't check user per se, but passed user in entity sometimes?
-      // We will enforce it or use a fallback if user is optional (unlikely for booking).
-      return res.status(401).json({ message: "User not authenticated" });
+    // For now, if no auth, maybe use a default or fail.
+    // The original code didn't check user per se, but passed user in entity sometimes?
+    // We will enforce it or use a fallback if user is optional (unlikely for booking).
+    return res.status(401).json({ message: "User not authenticated" });
   }
 
   const screeningId = screening.idScreening;
@@ -33,7 +53,7 @@ export const createBooking = async (req: Request, res: Response) => {
     const created = await bookingService.createReservation(
       screeningId,
       userId,
-      seats // Expects {row, column}[]
+      seats, // Expects {row, column}[]
     );
     return res.status(201).json(created);
   } catch (err: any) {

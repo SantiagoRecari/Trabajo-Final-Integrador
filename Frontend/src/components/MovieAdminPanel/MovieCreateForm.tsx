@@ -12,15 +12,15 @@ export const MovieCreateForm: React.FC<MovieCreateFormProps> = ({
   loading,
 }) => {
   const initialMovie: Movie = {
-    Name: "",
-    Length: 0,
-    Description: "",
-    Genre: "",
-    Categorie: "",
-    Director: "",
-    Lenguage: "",
-    Subtitles: false,
-    Poster: "",
+    name: "",
+    length: 0,
+    description: "",
+    genre: "",
+    categorie: "",
+    director: "",
+    lenguage: "",
+    subtitles: false,
+    poster: "",
   };
   const [newMovie, setNewMovie] = useState<Movie>(initialMovie);
 
@@ -44,9 +44,9 @@ export const MovieCreateForm: React.FC<MovieCreateFormProps> = ({
                 <Form.Control
                   type="text"
                   placeholder="Título de la película"
-                  value={newMovie.Name}
+                  value={newMovie.name}
                   onChange={(e) =>
-                    setNewMovie({ ...newMovie, Name: e.target.value })
+                    setNewMovie({ ...newMovie, name: e.target.value })
                   }
                   required
                 />
@@ -58,11 +58,11 @@ export const MovieCreateForm: React.FC<MovieCreateFormProps> = ({
                 <Form.Control
                   type="number"
                   placeholder="120"
-                  value={newMovie.Length}
+                  value={newMovie.length}
                   onChange={(e) =>
                     setNewMovie({
                       ...newMovie,
-                      Length: parseInt(e.target.value),
+                      length: parseInt(e.target.value),
                     })
                   }
                   required
@@ -78,9 +78,9 @@ export const MovieCreateForm: React.FC<MovieCreateFormProps> = ({
                 <Form.Control
                   type="text"
                   placeholder="Ej: Acción, Drama"
-                  value={newMovie.Genre}
+                  value={newMovie.genre}
                   onChange={(e) =>
-                    setNewMovie({ ...newMovie, Genre: e.target.value })
+                    setNewMovie({ ...newMovie, genre: e.target.value })
                   }
                   required
                 />
@@ -92,9 +92,9 @@ export const MovieCreateForm: React.FC<MovieCreateFormProps> = ({
                 <Form.Control
                   type="text"
                   placeholder="Nombre del director"
-                  value={newMovie.Director}
+                  value={newMovie.director}
                   onChange={(e) =>
-                    setNewMovie({ ...newMovie, Director: e.target.value })
+                    setNewMovie({ ...newMovie, director: e.target.value })
                   }
                   required
                 />
@@ -109,11 +109,11 @@ export const MovieCreateForm: React.FC<MovieCreateFormProps> = ({
                 <Form.Control
                   type="text"
                   placeholder="Ej: PG, PG-13, R"
-                  value={newMovie.Categorie}
+                  value={newMovie.categorie}
                   onChange={(e) =>
                     setNewMovie({
                       ...newMovie,
-                      Categorie: e.target.value,
+                      categorie: e.target.value,
                     })
                   }
                 />
@@ -125,11 +125,11 @@ export const MovieCreateForm: React.FC<MovieCreateFormProps> = ({
                 <Form.Control
                   type="text"
                   placeholder="Ej: Español, Inglés"
-                  value={newMovie.Lenguage}
+                  value={newMovie.lenguage}
                   onChange={(e) =>
                     setNewMovie({
                       ...newMovie,
-                      Lenguage: e.target.value,
+                      lenguage: e.target.value,
                     })
                   }
                 />
@@ -143,11 +143,11 @@ export const MovieCreateForm: React.FC<MovieCreateFormProps> = ({
               as="textarea"
               rows={3}
               placeholder="Sinopsis de la película"
-              value={newMovie.Description}
+              value={newMovie.description}
               onChange={(e) =>
                 setNewMovie({
                   ...newMovie,
-                  Description: e.target.value,
+                  description: e.target.value,
                 })
               }
               required
@@ -159,9 +159,9 @@ export const MovieCreateForm: React.FC<MovieCreateFormProps> = ({
             <Form.Control
               type="text"
               placeholder="https://..."
-              value={newMovie.Poster}
+              value={newMovie.poster}
               onChange={(e) =>
-                setNewMovie({ ...newMovie, Poster: e.target.value })
+                setNewMovie({ ...newMovie, poster: e.target.value })
               }
             />
           </Form.Group>
@@ -170,11 +170,11 @@ export const MovieCreateForm: React.FC<MovieCreateFormProps> = ({
             <Form.Check
               type="checkbox"
               label="¿Incluir subtítulos?"
-              checked={newMovie.Subtitles}
+              checked={newMovie.subtitles}
               onChange={(e) =>
                 setNewMovie({
                   ...newMovie,
-                  Subtitles: e.target.checked,
+                  subtitles: e.target.checked,
                 })
               }
             />

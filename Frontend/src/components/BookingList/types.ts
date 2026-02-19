@@ -1,11 +1,27 @@
 export interface Seat {
-  id: number;
+  idSeat: number;
   row: number;
   column: number;
+  roomId: number;
+}
+
+export interface ReservationSeat {
+  reservationId: number;
+  seatId: number;
+  seat: Seat;
+}
+
+export interface User {
+  idUser: number;
+  name: string;
+  email: string;
+  role: boolean;
 }
 
 export interface Screening {
   idScreening: number;
+  movieId: number;
+  roomId: number;
   date: string;
   start: string;
   end: string;
@@ -13,9 +29,13 @@ export interface Screening {
 }
 
 export interface Reservation {
-  id: number;
+  idReservation: number;
+  userId: number;
+  user?: User;
+  screeningId: number;
   screening: Screening;
-  seats: Seat[];
-  customerName?: string;
-  createdAt?: string;
+  reservationDate: string;
+  status: "Pending" | "Confirmed" | "Cancelled" | "Paid";
+  total: number;
+  reservationSeats: ReservationSeat[];
 }

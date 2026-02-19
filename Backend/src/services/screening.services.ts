@@ -9,6 +9,13 @@ import { ReservationSeat } from "../models/reservation-seat.model";
 import { Seat } from "../models/seat.model";
 import { Op } from "sequelize";
 
+export class ScreeningHasReservationsError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ScreeningHasReservationsError";
+  }
+}
+
 export class ScreeningService {
   async getScreeningById(id: number): Promise<Screening | null> {
     return await Screening.findByPk(id, { include: ["movie", "room"] });
@@ -40,6 +47,22 @@ export class ScreeningService {
   }
 
   async deleteScreening(id: number): Promise<boolean> {
+    // Check for existing active reservations
+    const activeReservationsCount = await Reservation.count({
+      where: {
+        screeningId: id,
+        status: {
+          [Op.notIn]: ["Canceled"], // Assuming "Canceled" status means it's not an obstacle
+        },
+      },
+    });
+
+    if (activeReservationsCount > 0) {
+      throw new ScreeningHasReservationsError(
+        "Cannot delete screening: it has active reservations.",
+      );
+    }
+
     const count = await Screening.destroy({ where: { idScreening: id } });
     return count > 0;
   }

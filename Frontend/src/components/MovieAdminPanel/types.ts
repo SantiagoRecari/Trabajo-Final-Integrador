@@ -1,12 +1,12 @@
 export interface Movie {
-  IdMovie?: number;
-  Name: string;
-  Length: number;
-  Description: string;
-  Genre: string;
-  Categorie: string;
-  Director: string;
-  Lenguage: string;
-  Subtitles: boolean;
-  Poster: string;
+  idMovie?: number;
+  name: string;
+  length: number;
+  description: string;
+  genre: string;
+  categorie: string;
+  director: string;
+  lenguage: string;
+  subtitles: boolean;
+  poster: string;
 }

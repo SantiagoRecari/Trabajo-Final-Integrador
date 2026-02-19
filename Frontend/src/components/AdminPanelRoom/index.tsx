@@ -9,6 +9,7 @@ import {
   Modal,
   InputGroup,
 } from "react-bootstrap";
+import { useAuth } from "../../contexts/AuthContext";
 import type { Room } from "./types";
 import { RoomView } from "./RoomView";
 import { RoomForm } from "./RoomForm";
@@ -16,6 +17,7 @@ import { RoomForm } from "./RoomForm";
 export const AdminPanelRoom: React.FC = () => {
   const API_BASE = "http://127.0.0.1:3000/api";
   const USE_STATIC = Boolean(import.meta.env.VITE_STATIC_MOCKS);
+  const { token } = useAuth();
 
   const [rooms, setRooms] = useState<Room[]>([]);
   const [loading, setLoading] = useState(false);
@@ -36,17 +38,20 @@ export const AdminPanelRoom: React.FC = () => {
 
   useEffect(() => {
     loadAll();
-  }, []);
+  }, [token]);
 
   async function loadAll() {
     setLoading(true);
     setError(null);
     try {
       if (USE_STATIC) {
-        // no rooms mock currently; fall back to empty list to allow admin actions in-memory
-        setRooms([]);
+        const res = await fetch("/mocks/rooms.json");
+        const json = await res.json();
+        setRooms(Array.isArray(json) ? json : []);
       } else {
-        const res = await fetch(`${API_BASE}/rooms`);
+        const res = await fetch(`${API_BASE}/rooms`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
         if (!res.ok) throw new Error("Error cargando salas");
         const json = await res.json();
         setRooms(Array.isArray(json) ? json : []);
@@ -62,8 +67,8 @@ export const AdminPanelRoom: React.FC = () => {
   const capacityCounts = useMemo(() => {
     const counts = { small: 0, medium: 0, large: 0 };
     rooms.forEach((r) => {
-      if (r.Capacity <= 50) counts.small++;
-      else if (r.Capacity <= 100) counts.medium++;
+      if (r.capacity <= 50) counts.small++;
+      else if (r.capacity <= 100) counts.medium++;
       else counts.large++;
     });
     return counts;
@@ -75,14 +80,13 @@ export const AdminPanelRoom: React.FC = () => {
       const matchSearch =
         !q ||
         String(r.idRoom).includes(q) ||
-        r.Name.toLowerCase().includes(q) ||
-        (r.Location ?? "").toLowerCase().includes(q) ||
-        (r.Layout ?? "").toLowerCase().includes(q);
+        r.name.toLowerCase().includes(q) ||
+        (r.type ?? "").toLowerCase().includes(q);
       const matchCapacity =
         capacityFilter === "all" ||
-        (capacityFilter === "small" && r.Capacity <= 50) ||
-        (capacityFilter === "medium" && r.Capacity > 50 && r.Capacity <= 100) ||
-        (capacityFilter === "large" && r.Capacity > 100);
+        (capacityFilter === "small" && r.capacity <= 50) ||
+        (capacityFilter === "medium" && r.capacity > 50 && r.capacity <= 100) ||
+        (capacityFilter === "large" && r.capacity > 100);
       return matchSearch && matchCapacity;
     });
   }, [rooms, search, capacityFilter]);
@@ -97,7 +101,7 @@ export const AdminPanelRoom: React.FC = () => {
 
   const pageItems = filtered.slice(
     (pageClamped - 1) * pageSize,
-    pageClamped * pageSize
+    pageClamped * pageSize,
   );
 
   // view
@@ -118,13 +122,16 @@ export const AdminPanelRoom: React.FC = () => {
     try {
       if (USE_STATIC) {
         setRooms((s) =>
-          s.map((r) => (r.idRoom === toSave.idRoom ? toSave : r))
+          s.map((r) => (r.idRoom === toSave.idRoom ? toSave : r)),
         );
         setEditing(null);
       } else {
         const res = await fetch(`${API_BASE}/rooms/${toSave.idRoom}`, {
           method: "PUT",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
           body: JSON.stringify(toSave),
         });
         if (!res.ok) {
@@ -145,10 +152,9 @@ export const AdminPanelRoom: React.FC = () => {
   // create
   function openCreate() {
     setCreatingPayload({
-      Name: "",
-      Capacity: 0,
-      Location: "",
-      Layout: "",
+      name: "",
+      capacity: 0,
+      type: "",
     });
     setCreating(true);
   }
@@ -158,18 +164,16 @@ export const AdminPanelRoom: React.FC = () => {
     setError(null);
     try {
       const payload = {
-        Name: data.Name,
-        Capacity: data.Capacity,
-        Location: data.Location,
-        Layout: data.Layout,
+        name: data.name,
+        capacity: data.capacity,
+        type: data.type,
       };
       if (USE_STATIC) {
         const created: Room = {
           idRoom: Date.now(),
-          Name: payload.Name || "Sala",
-          Capacity: payload.Capacity || 0,
-          Location: payload.Location,
-          Layout: payload.Layout,
+          name: payload.name || "Sala",
+          capacity: payload.capacity || 0,
+          type: payload.type || "General",
         };
         setRooms((s) => [created, ...s]);
         setCreating(false);
@@ -177,7 +181,10 @@ export const AdminPanelRoom: React.FC = () => {
       } else {
         const res = await fetch(`${API_BASE}/rooms`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
           body: JSON.stringify(payload),
         });
         if (!res.ok) {
@@ -198,7 +205,7 @@ export const AdminPanelRoom: React.FC = () => {
 
   // delete
   async function handleDelete(r: Room) {
-    if (!confirm(`Confirmar eliminación de la sala #${r.idRoom} (${r.Name})?`))
+    if (!confirm(`Confirmar eliminación de la sala #${r.idRoom} (${r.name})?`))
       return;
     try {
       if (USE_STATIC) {
@@ -207,6 +214,7 @@ export const AdminPanelRoom: React.FC = () => {
       }
       const res = await fetch(`${API_BASE}/rooms/${r.idRoom}`, {
         method: "DELETE",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       if (!res.ok) {
         const text = await res.text();
@@ -224,13 +232,7 @@ export const AdminPanelRoom: React.FC = () => {
   function exportCsv() {
     const rows = [
       ["idRoom", "Name", "Capacity", "Location", "Layout"],
-      ...filtered.map((r) => [
-        r.idRoom,
-        r.Name,
-        r.Capacity,
-        r.Location ?? "",
-        r.Layout ?? "",
-      ]),
+      ...filtered.map((r) => [r.idRoom, r.name, r.capacity, r.type]),
     ];
     const csv = rows
       .map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(","))
@@ -356,8 +358,7 @@ export const AdminPanelRoom: React.FC = () => {
                 <th>#</th>
                 <th>Nombre</th>
                 <th>Capacidad</th>
-                <th>Ubicación</th>
-                <th>Layout</th>
+                <th>Tipo</th>
                 <th className="text-end">Acciones</th>
               </tr>
             </thead>
@@ -365,10 +366,9 @@ export const AdminPanelRoom: React.FC = () => {
               {pageItems.map((r) => (
                 <tr key={r.idRoom}>
                   <td>{r.idRoom}</td>
-                  <td>{r.Name}</td>
-                  <td>{r.Capacity}</td>
-                  <td>{r.Location ?? "-"}</td>
-                  <td>{r.Layout ?? "-"}</td>
+                  <td>{r.name}</td>
+                  <td>{r.capacity}</td>
+                  <td>{r.type}</td>
                   <td className="text-end">
                     <Button
                       size="sm"

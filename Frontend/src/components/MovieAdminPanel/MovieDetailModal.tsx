@@ -22,37 +22,37 @@ export const MovieDetailModal: React.FC<MovieDetailModalProps> = ({
         {movie && (
           <div>
             <p>
-              <strong>Nombre:</strong> {movie.Name}
+              <strong>Nombre:</strong> {movie.name}
             </p>
             <p>
-              <strong>Duración:</strong> {movie.Length} minutos
+              <strong>Duración:</strong> {movie.length} minutos
             </p>
             <p>
-              <strong>Género:</strong> {movie.Genre}
+              <strong>Género:</strong> {movie.genre}
             </p>
             <p>
-              <strong>Director:</strong> {movie.Director}
+              <strong>Director:</strong> {movie.director}
             </p>
             <p>
-              <strong>Categoría:</strong> {movie.Categorie}
+              <strong>Categoría:</strong> {movie.categorie}
             </p>
             <p>
-              <strong>Idioma:</strong> {movie.Lenguage}
+              <strong>Idioma:</strong> {movie.lenguage}
             </p>
             <p>
-              <strong>Subtítulos:</strong> {movie.Subtitles ? "Sí ✓" : "No ✗"}
+              <strong>Subtítulos:</strong> {movie.subtitles ? "Sí ✓" : "No ✗"}
             </p>
             <p>
               <strong>Descripción:</strong>
             </p>
-            <p className="border-start ps-3">{movie.Description}</p>
-            {movie.Poster && (
+            <p className="border-start ps-3">{movie.description}</p>
+            {movie.poster && (
               <div>
                 <strong>Poster:</strong>
                 <div className="mt-2">
                   <img
-                    src={movie.Poster}
-                    alt={movie.Name}
+                    src={movie.poster}
+                    alt={movie.name}
                     className="img-fluid"
                     style={{ maxHeight: "300px" }}
                   />

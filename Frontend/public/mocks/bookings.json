@@ -1,1 +1,47 @@
-[]
+[
+  {
+    "idReservation": 1,
+    "userId": 1,
+    "screeningId": 1,
+    "reservationDate": "2025-12-15T18:30:00Z",
+    "status": "Confirmed",
+    "total": 700,
+    "user": {
+      "idUser": 1,
+      "name": "Admin",
+      "email": "admin@example.com",
+      "role": true
+    },
+    "screening": {
+      "idScreening": 1,
+      "movieId": 1,
+      "roomId": 1,
+      "date": "2025-12-01",
+      "start": "2025-12-01T20:00:00Z",
+      "end": "2025-12-01T22:00:00Z",
+      "ticketPrice": 350
+    },
+    "reservationSeats": [
+      {
+        "reservationId": 1,
+        "seatId": 1,
+        "seat": {
+          "idSeat": 1,
+          "roomId": 1,
+          "row": 5,
+          "column": 10
+        }
+      },
+      {
+        "reservationId": 1,
+        "seatId": 2,
+        "seat": {
+          "idSeat": 2,
+          "roomId": 1,
+          "row": 5,
+          "column": 11
+        }
+      }
+    ]
+  }
+]

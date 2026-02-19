@@ -14,21 +14,30 @@ import {
 export const Historial: React.FC = () => {
   const [bookings, setBookings] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   // const API_BASE = "http://127.0.0.1:3000/api";
 
   useEffect(() => {
     const fetch_bookings = async () => {
       try {
+        if (!token) {
+          setBookings([]);
+          return;
+        }
         const { getBookings } = await import("../api/mockClient");
-        const data = await getBookings(token || undefined);
-        setBookings(data || []);
+        const data = await getBookings(token);
+        // Filter by current user ID (in case of static mocks)
+        const filteredData =
+          user && user.idUser
+            ? (data || []).filter((b: any) => b.userId === user.idUser)
+            : data || [];
+        setBookings(filteredData);
       } finally {
         setLoading(false);
       }
     };
     fetch_bookings();
-  }, []);
+  }, [token, user]);
 
   if (loading)
     return (
@@ -82,7 +91,8 @@ export const Historial: React.FC = () => {
                       <small>
                         {b.reservationSeats
                           ?.map(
-                            (rs: any) => `Fila ${rs.seat.row}, Asiento ${rs.seat.column}`
+                            (rs: any) =>
+                              `Fila ${rs.seat.row}, Asiento ${rs.seat.column}`,
                           )
                           .join(" | ")}
                       </small>

@@ -14,16 +14,13 @@ export const RoomView: React.FC<RoomViewProps> = ({ room, onClose }) => {
         <Row>
           <Col md={8}>
             <h5>
-              Sala #{room.idRoom} - {room.Name}
+              Sala #{room.idRoom} - {room.name}
             </h5>
             <p>
-              <strong>Capacidad:</strong> {room.Capacity}
+              <strong>Capacidad:</strong> {room.capacity}
             </p>
             <p>
-              <strong>Ubicación:</strong> {room.Location ?? "-"}
-            </p>
-            <p>
-              <strong>Layout:</strong> {room.Layout ?? "-"}
+              <strong>Tipo:</strong> {room.type ?? "-"}
             </p>
           </Col>
         </Row>

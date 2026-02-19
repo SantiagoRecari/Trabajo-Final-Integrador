@@ -8,14 +8,16 @@ import {
   Table,
   Modal,
 } from "react-bootstrap";
+import { useAuth } from "../../contexts/AuthContext";
 import BookingView from "./BookingView";
 import BookingForm from "./BookingForm";
 
-import type { Seat, Screening, Reservation } from "./types";
+import type { Reservation } from "./types";
 
 const API_BASE = "http://127.0.0.1:3000/api";
 
 const BookingList: React.FC = () => {
+  const { token, user } = useAuth();
   const [items, setItems] = useState<Reservation[]>([]);
   const [loading, setLoading] = useState(false);
   const [query, setQuery] = useState("");
@@ -34,7 +36,13 @@ const BookingList: React.FC = () => {
           const data = await res.json();
           setItems(Array.isArray(data) ? data : []);
         } else {
-          const res = await fetch(`${API_BASE}/bookings`);
+          let url = `${API_BASE}/bookings`;
+          if (user?.role === true) {
+            url = `${API_BASE}/bookings/admin`;
+          }
+          const res = await fetch(url, {
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+          });
           if (res.ok) {
             const data = await res.json();
             setItems(Array.isArray(data) ? data : []);
@@ -49,7 +57,7 @@ const BookingList: React.FC = () => {
       }
     };
     fetchReservations();
-  }, []);
+  }, [token, user?.role]);
 
   const filtered = useMemo(() => {
     let out = items;
@@ -57,8 +65,8 @@ const BookingList: React.FC = () => {
       const q = query.toLowerCase();
       out = out.filter(
         (r) =>
-          (r.customerName || "").toLowerCase().includes(q) ||
-          String(r.id).includes(q)
+          (r.user?.name || "").toLowerCase().includes(q) ||
+          String(r.idReservation).includes(q),
       );
     }
     if (filterDate) {
@@ -75,33 +83,36 @@ const BookingList: React.FC = () => {
 
   const pageItems = filtered.slice(
     (page - 1) * itemsPerPage,
-    page * itemsPerPage
+    page * itemsPerPage,
   );
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = async (idReservation: number) => {
     // try backend DELETE, otherwise remove locally
     try {
       if (import.meta.env.VITE_STATIC_MOCKS) {
-        setItems((s) => s.filter((i) => i.id !== id));
+        setItems((s) => s.filter((i) => i.idReservation !== idReservation));
         return;
       }
-      const res = await fetch(`${API_BASE}/bookings/${id}`, {
+      const res = await fetch(`${API_BASE}/bookings/${idReservation}`, {
         method: "DELETE",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       if (res.ok) {
-        setItems((s) => s.filter((i) => i.id !== id));
+        setItems((s) => s.filter((i) => i.idReservation !== idReservation));
       } else {
-        setItems((s) => s.filter((i) => i.id !== id));
+        setItems((s) => s.filter((i) => i.idReservation !== idReservation));
       }
     } catch (err) {
-      setItems((s) => s.filter((i) => i.id !== id));
+      setItems((s) => s.filter((i) => i.idReservation !== idReservation));
     }
   };
 
   const handleSave = (updated: Reservation) => {
-    const exists = items.find((i) => i.id === updated.id);
+    const exists = items.find((i) => i.idReservation === updated.idReservation);
     if (exists) {
-      setItems((s) => s.map((i) => (i.id === updated.id ? updated : i)));
+      setItems((s) =>
+        s.map((i) => (i.idReservation === updated.idReservation ? updated : i)),
+      );
     } else {
       setItems((s) => [updated, ...s]);
     }
@@ -110,20 +121,22 @@ const BookingList: React.FC = () => {
 
   const exportCSV = (list: Reservation[]) => {
     const header = [
-      "id",
-      "customerName",
+      "idReservation",
+      "userName",
       "screeningDate",
       "start",
       "seats",
-      "createdAt",
+      "reservationDate",
     ];
     const rows = list.map((r) => [
-      r.id,
-      r.customerName ?? "",
+      r.idReservation,
+      r.user?.name ?? "",
       r.screening?.date ?? "",
       r.screening?.start ?? "",
-      (r.seats || []).map((s) => `${s.row}-${s.column}`).join("|") || "",
-      r.createdAt || "",
+      (r.reservationSeats || [])
+        .map((rs) => `${rs.seat.row}-${rs.seat.column}`)
+        .join("|") || "",
+      r.reservationDate || "",
     ]);
     const csv = [header, ...rows]
       .map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(","))
@@ -183,17 +196,22 @@ const BookingList: React.FC = () => {
             className="ms-2"
             onClick={() =>
               setEditing({
-                id: Date.now(),
+                idReservation: Date.now(),
+                userId: 0,
+                screeningId: 0,
                 screening: {
                   idScreening: 0,
+                  movieId: 0,
+                  roomId: 0,
                   date: new Date().toISOString().split("T")[0],
                   start: "",
                   end: "",
                   ticketPrice: 0,
                 },
-                seats: [],
-                customerName: "",
-                createdAt: new Date().toISOString(),
+                reservationSeats: [],
+                reservationDate: new Date().toISOString(),
+                status: "Pending",
+                total: 0,
               } as Reservation)
             }
           >
@@ -215,13 +233,15 @@ const BookingList: React.FC = () => {
         </thead>
         <tbody>
           {pageItems.map((r) => (
-            <tr key={r.id}>
-              <td>{r.id}</td>
-              <td>{r.customerName}</td>
+            <tr key={r.idReservation}>
+              <td>{r.idReservation}</td>
+              <td>{r.userId}</td>
               <td>{r.screening?.date}</td>
               <td>{r.screening?.start}</td>
               <td>
-                {(r.seats || []).map((s) => `${s.row}-${s.column}`).join(", ")}
+                {(r.reservationSeats || [])
+                  .map((rs) => `${rs.seat.row}-${rs.seat.column}`)
+                  .join(", ")}
               </td>
               <td>
                 <Button size="sm" onClick={() => setSelected(r)}>
@@ -239,7 +259,7 @@ const BookingList: React.FC = () => {
                   size="sm"
                   variant="danger"
                   className="ms-1"
-                  onClick={() => handleDelete(r.id)}
+                  onClick={() => handleDelete(r.idReservation)}
                 >
                   Eliminar
                 </Button>
@@ -293,7 +313,7 @@ const BookingList: React.FC = () => {
       <Modal show={!!editing} onHide={() => setEditing(null)} size="lg">
         <Modal.Header closeButton>
           <Modal.Title>
-            {editing?.id ? "Editar Reserva" : "Nueva Reserva"}
+            {editing?.idReservation ? "Editar Reserva" : "Nueva Reserva"}
           </Modal.Title>
         </Modal.Header>
         <Modal.Body>

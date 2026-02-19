@@ -45,7 +45,7 @@ export const Cartelera: React.FC<{
       setAllScreenings(screeningsData || []);
       if (idMovie) {
         const movieFromUrl = moviesData.find(
-          (m) => m.idMovie === Number(idMovie),
+          (m: Movie) => m.idMovie === Number(idMovie),
         );
         setSelectedMovie(movieFromUrl || null);
       }

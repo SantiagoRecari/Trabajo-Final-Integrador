@@ -1,16 +1,24 @@
-import React, { useState, useEffect } from 'react';
-import { Form, Button } from 'react-bootstrap';
-import type { Screening, Movie } from "./types";
+import React, { useState, useEffect } from "react";
+import { Form, Button } from "react-bootstrap";
+import type { Screening, Movie, Room } from "./types";
 
 interface ScreeningFormProps {
   initialData?: Partial<Screening>;
   movies: Movie[];
+  rooms: Room[]; // Add rooms prop
   onSave: (data: Partial<Screening>) => void;
   onCancel: () => void;
   saving?: boolean;
 }
 
-const ScreeningForm: React.FC<ScreeningFormProps> = ({ initialData = {}, movies, onSave, onCancel, saving }) => {
+const ScreeningForm: React.FC<ScreeningFormProps> = ({
+  initialData = {},
+  movies,
+  rooms, // Destructure rooms prop
+  onSave,
+  onCancel,
+  saving,
+}) => {
   const [data, setData] = useState<Partial<Screening>>(initialData);
 
   useEffect(() => {
@@ -37,8 +45,28 @@ const ScreeningForm: React.FC<ScreeningFormProps> = ({ initialData = {}, movies,
           >
             <option value="">-- seleccionar --</option>
             {movies.map((m) => (
-              <option key={m.IdMovie} value={m.IdMovie}>
-                {m.Name}
+              <option key={m.idMovie} value={m.idMovie}>
+                {m.name}
+              </option>
+            ))}
+          </Form.Select>
+        </Form.Group>
+
+        <Form.Group className="mb-2">
+          <Form.Label>Sala</Form.Label>
+          <Form.Select
+            value={String(data.roomId ?? "")}
+            onChange={(e) =>
+              setData({
+                ...data,
+                roomId: Number(e.target.value || 0),
+              })
+            }
+          >
+            <option value="">-- seleccionar --</option>
+            {rooms.map((r) => (
+              <option key={r.idRoom} value={r.idRoom}>
+                {r.name} ({r.type} - {r.capacity} pax)
               </option>
             ))}
           </Form.Select>
@@ -49,9 +77,7 @@ const ScreeningForm: React.FC<ScreeningFormProps> = ({ initialData = {}, movies,
           <Form.Control
             type="date"
             value={(data.date ?? "").slice(0, 10)}
-            onChange={(e) =>
-              setData({ ...data, date: e.target.value })
-            }
+            onChange={(e) => setData({ ...data, date: e.target.value })}
           />
         </Form.Group>
 
@@ -61,15 +87,16 @@ const ScreeningForm: React.FC<ScreeningFormProps> = ({ initialData = {}, movies,
             type="time"
             value={
               data.start
-                ? new Date(data.start).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+                ? new Date(data.start).toLocaleTimeString("en-GB", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })
                 : ""
             }
             onChange={(e) => {
-              const datePart = (
-                data.date || new Date().toISOString()
-              ).slice(0, 10);
+              const datePart = data.date || new Date().toISOString().slice(0, 10);
               const iso = new Date(
-                `${datePart}T${e.target.value}:00`
+                `${datePart}T${e.target.value}:00`,
               ).toISOString();
               setData({ ...data, start: iso });
             }}
@@ -82,15 +109,16 @@ const ScreeningForm: React.FC<ScreeningFormProps> = ({ initialData = {}, movies,
             type="time"
             value={
               data.end
-                ? new Date(data.end).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+                ? new Date(data.end).toLocaleTimeString("en-GB", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })
                 : ""
             }
             onChange={(e) => {
-              const datePart = (
-                data.date || new Date().toISOString()
-              ).slice(0, 10);
+              const datePart = data.date || new Date().toISOString().slice(0, 10);
               const iso = new Date(
-                `${datePart}T${e.target.value}:00`
+                `${datePart}T${e.target.value}:00`,
               ).toISOString();
               setData({ ...data, end: iso });
             }}
@@ -113,16 +141,16 @@ const ScreeningForm: React.FC<ScreeningFormProps> = ({ initialData = {}, movies,
       </Form>
       <div className="text-end mt-3">
         <Button
-            variant="secondary"
-            onClick={onCancel}
-            disabled={saving}
-            className="me-2"
-          >
-            Cancelar
-          </Button>
-          <Button variant="primary" onClick={handleSubmit} disabled={saving}>
-            {data.idScreening ? "Guardar" : "Crear"}
-          </Button>
+          variant="secondary"
+          onClick={onCancel}
+          disabled={saving}
+          className="me-2"
+        >
+          Cancelar
+        </Button>
+        <Button variant="primary" onClick={handleSubmit} disabled={saving}>
+          {data.idScreening ? "Guardar" : "Crear"}
+        </Button>
       </div>
     </>
   );

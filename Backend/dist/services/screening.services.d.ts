@@ -1,4 +1,7 @@
 import { Screening } from "../models/screening.model";
+export declare class ScreeningHasReservationsError extends Error {
+    constructor(message: string);
+}
 export declare class ScreeningService {
     getScreeningById(id: number): Promise<Screening | null>;
     getScreenings(movieId?: number): Promise<Screening[]>;

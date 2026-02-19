@@ -70,7 +70,6 @@ export const SeleccionAsientos: React.FC<{
   }, [screening]);
 
   const movieName = movie.name || movie.Name || "Película";
-  const maxRow = Math.max(...allSeats.map((s) => s.row), 0);
   const maxCol = Math.max(...allSeats.map((s) => s.column), 0);
 
   const is_occupied = (row: number, col: number) =>

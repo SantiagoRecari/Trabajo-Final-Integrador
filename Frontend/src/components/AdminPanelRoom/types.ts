@@ -1,7 +1,6 @@
 export interface Room {
   idRoom: number;
-  Name: string;
-  Capacity: number;
-  Location?: string;
-  Layout?: string;
+  name: string;
+  capacity: number;
+  type: string;
 }

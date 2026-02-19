@@ -1,5 +1,5 @@
-import React from 'react';
-import { Row, Col, Button } from 'react-bootstrap';
+import React from "react";
+import { Row, Col, Button } from "react-bootstrap";
 import type { Screening, Movie } from "./types";
 
 interface ScreeningViewProps {
@@ -8,35 +8,40 @@ interface ScreeningViewProps {
   onClose: () => void;
 }
 
-const ScreeningView: React.FC<ScreeningViewProps> = ({ screening, movie, onClose }) => {
+const ScreeningView: React.FC<ScreeningViewProps> = ({
+  screening,
+  movie,
+  onClose,
+}) => {
   return (
     <>
       <Row>
         <Col md={8}>
           <h5>Función #{screening.idScreening}</h5>
           <p>
-            <strong>Película:</strong> {movie?.Name ?? screening.movieId}
+            <strong>Película:</strong> {movie?.name ?? screening.movieId}
           </p>
           <p>
-            <strong>Fecha:</strong> {new Date(screening.date).toLocaleDateString()}
+            <strong>Fecha:</strong> {screening.date}
           </p>
           <p>
-            <strong>Inicio:</strong> {new Date(screening.start).toLocaleTimeString()}
+            <strong>Inicio:</strong>{" "}
+            {new Date(screening.start).toLocaleTimeString()}
           </p>
           <p>
-            <strong>Fin:</strong>{' '}
-            {screening.end ? new Date(screening.end).toLocaleTimeString() : '-'}
+            <strong>Fin:</strong>{" "}
+            {screening.end ? new Date(screening.end).toLocaleTimeString() : "-"}
           </p>
           <p>
             <strong>Precio:</strong> ${screening.ticketPrice}
           </p>
         </Col>
         <Col md={4}>
-          {movie?.Poster && (
+          {movie?.poster && (
             <img
-              src={movie.Poster}
+              src={movie.poster}
               alt="poster"
-              style={{ maxWidth: '100%', borderRadius: 6 }}
+              style={{ maxWidth: "100%", borderRadius: 6 }}
             />
           )}
         </Col>

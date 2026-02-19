@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Container, Row, Col, Alert } from "react-bootstrap";
+import { useAuth } from "../../contexts/AuthContext";
 import type { Movie } from "./types";
 import { MovieCreateForm } from "./MovieCreateForm";
 import { MovieFilters } from "./MovieFilters";
@@ -8,6 +9,7 @@ import { MovieDetailModal } from "./MovieDetailModal";
 import { MovieEditModal } from "./MovieEditModal";
 
 const MovieAdminPanel: React.FC = () => {
+  const { token } = useAuth();
   const [movies, setMovies] = useState<Movie[]>([]);
   const [filteredMovies, setFilteredMovies] = useState<Movie[]>([]);
   // newMovie state moved to MovieCreateForm
@@ -19,7 +21,7 @@ const MovieAdminPanel: React.FC = () => {
   const USE_STATIC = Boolean(import.meta.env.VITE_STATIC_MOCKS);
 
   const fetchMoviesFromApi = async () => {
-    // Dynamic import to avoid static import issues if file doesn't exist yet, 
+    // Dynamic import to avoid static import issues if file doesn't exist yet,
     // though in this project structure it seems to exist.
     // Keeping original logic.
     const { getMovies } = await import("../../api/mockClient");
@@ -53,25 +55,25 @@ const MovieAdminPanel: React.FC = () => {
 
     if (searchTerm) {
       filtered = filtered.filter((m) =>
-        (m.Name || "").toLowerCase().includes(searchTerm.toLowerCase())
+        (m.name || "").toLowerCase().includes(searchTerm.toLowerCase()),
       );
     }
 
     if (selectedGenre) {
       filtered = filtered.filter((m) =>
-        (m.Genre || "").toLowerCase().includes(selectedGenre.toLowerCase())
+        (m.genre || "").toLowerCase().includes(selectedGenre.toLowerCase()),
       );
     }
 
     if (selectedCategory) {
-      filtered = filtered.filter((m) => m.Categorie === selectedCategory);
+      filtered = filtered.filter((m) => m.categorie === selectedCategory);
     }
 
     if (selectedLanguage) {
       filtered = filtered.filter((m) =>
-        (m.Lenguage || "")
+        (m.lenguage || "")
           .toLowerCase()
-          .includes(selectedLanguage.toLowerCase())
+          .includes(selectedLanguage.toLowerCase()),
       );
     }
 
@@ -94,7 +96,7 @@ const MovieAdminPanel: React.FC = () => {
     setSuccess("");
     try {
       if (USE_STATIC) {
-        const created: Movie = { ...movie, IdMovie: Date.now() };
+        const created: Movie = { ...movie, idMovie: Date.now() };
         setMovies([...movies, created]);
         setSuccess("Película creada (modo mock) ✓");
         setTimeout(() => setSuccess(""), 3000);
@@ -103,6 +105,7 @@ const MovieAdminPanel: React.FC = () => {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
           body: JSON.stringify(movie),
         });
@@ -126,17 +129,17 @@ const MovieAdminPanel: React.FC = () => {
     if (!window.confirm("¿Eliminar película?")) return;
     try {
       if (USE_STATIC) {
-        setMovies(movies.filter((m) => m.IdMovie !== id));
+        setMovies(movies.filter((m) => m.idMovie !== id));
         setSuccess("Película eliminada (modo mock) ✓");
         setTimeout(() => setSuccess(""), 3000);
         return;
       }
       const res = await fetch(`${API_BASE}/movies/${id}`, {
         method: "DELETE",
-        headers: {},
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       if (res.ok) {
-        setMovies(movies.filter((m) => m.IdMovie !== id));
+        setMovies(movies.filter((m) => m.idMovie !== id));
         setSuccess("Película eliminada exitosamente ✓");
         setTimeout(() => setSuccess(""), 3000);
       }
@@ -146,27 +149,24 @@ const MovieAdminPanel: React.FC = () => {
   };
 
   const handleUpdateMovie = async (movie: Movie) => {
-    if (!movie.IdMovie) return;
+    if (!movie.idMovie) return;
 
     setLoading(true);
     setError("");
     setSuccess("");
     try {
       if (USE_STATIC) {
-        setMovies(
-          movies.map((m) =>
-            m.IdMovie === movie.IdMovie ? movie : m
-          )
-        );
+        setMovies(movies.map((m) => (m.idMovie === movie.idMovie ? movie : m)));
         setEditingMovie(null);
         setShowEditModal(false);
         setSuccess("Película actualizada (modo mock) ✓");
         setTimeout(() => setSuccess(""), 3000);
       } else {
-        const res = await fetch(`${API_BASE}/movies/${movie.IdMovie}`, {
+        const res = await fetch(`${API_BASE}/movies/${movie.idMovie}`, {
           method: "PUT",
           headers: {
             "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
           body: JSON.stringify(movie),
         });
@@ -176,7 +176,7 @@ const MovieAdminPanel: React.FC = () => {
         }
         const updated = await res.json();
         setMovies(
-          movies.map((m) => (m.IdMovie === updated.IdMovie ? updated : m))
+          movies.map((m) => (m.idMovie === updated.idMovie ? updated : m)),
         );
         setEditingMovie(null);
         setShowEditModal(false);
@@ -212,13 +212,13 @@ const MovieAdminPanel: React.FC = () => {
       "Idioma",
     ];
     const rows = dataToReport.map((m) => [
-      m.IdMovie || "N/A",
-      m.Name,
-      `${m.Length} min`,
-      m.Genre,
-      m.Director,
-      m.Categorie,
-      m.Lenguage,
+      m.idMovie || "N/A",
+      m.name,
+      `${m.length} min`,
+      m.genre,
+      m.director,
+      m.categorie,
+      m.lenguage,
     ]);
 
     const csvContent = [
@@ -234,23 +234,23 @@ const MovieAdminPanel: React.FC = () => {
       "download",
       `reporte_peliculas_${filtered ? "filtrado" : "completo"}_${
         new Date().toISOString().split("T")[0]
-      }.csv`
+      }.csv`,
     );
     link.click();
   };
 
-  // Paginación logic moved to MovieList (rendering) but slicing is done here? 
+  // Paginación logic moved to MovieList (rendering) but slicing is done here?
   // Wait, I passed paginated movies to MovieList in my thought process?
   // "So MovieList should receive: movies: Movie[] (the slice)"
   // Yes.
-  
+
   const indexOfLastItem = currentPage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
   const currentMovies = filteredMovies.slice(indexOfFirstItem, indexOfLastItem);
-  
-  const genres = [...new Set(movies.map((m) => m.Genre))];
-  const categories = [...new Set(movies.map((m) => m.Categorie))];
-  const languages = [...new Set(movies.map((m) => m.Lenguage))];
+
+  const genres = [...new Set(movies.map((m) => m.genre))];
+  const categories = [...new Set(movies.map((m) => m.categorie))];
+  const languages = [...new Set(movies.map((m) => m.lenguage))];
 
   return (
     <Container fluid className="movie-admin py-5">
@@ -337,4 +337,3 @@ const MovieAdminPanel: React.FC = () => {
 };
 
 export default MovieAdminPanel;
-

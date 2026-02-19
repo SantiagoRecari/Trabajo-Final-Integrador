@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.ScreeningService = void 0;
+exports.ScreeningService = exports.ScreeningHasReservationsError = void 0;
 /*getScreeningById
 getScreenings
 createScreening
@@ -11,6 +11,13 @@ const reservation_model_1 = require("../models/reservation.model");
 const reservation_seat_model_1 = require("../models/reservation-seat.model");
 const seat_model_1 = require("../models/seat.model");
 const sequelize_1 = require("sequelize");
+class ScreeningHasReservationsError extends Error {
+    constructor(message) {
+        super(message);
+        this.name = "ScreeningHasReservationsError";
+    }
+}
+exports.ScreeningHasReservationsError = ScreeningHasReservationsError;
 class ScreeningService {
     async getScreeningById(id) {
         return await screening_model_1.Screening.findByPk(id, { include: ["movie", "room"] });
@@ -36,6 +43,18 @@ class ScreeningService {
         return await screening.update(data);
     }
     async deleteScreening(id) {
+        // Check for existing active reservations
+        const activeReservationsCount = await reservation_model_1.Reservation.count({
+            where: {
+                screeningId: id,
+                status: {
+                    [sequelize_1.Op.notIn]: ["Canceled"], // Assuming "Canceled" status means it's not an obstacle
+                },
+            },
+        });
+        if (activeReservationsCount > 0) {
+            throw new ScreeningHasReservationsError("Cannot delete screening: it has active reservations.");
+        }
         const count = await screening_model_1.Screening.destroy({ where: { idScreening: id } });
         return count > 0;
     }

@@ -31,32 +31,25 @@ export const RoomForm: React.FC<RoomFormProps> = ({
         <Form.Group className="mb-2">
           <Form.Label>Nombre</Form.Label>
           <Form.Control
-            value={data.Name ?? ""}
-            onChange={(e) => setData({ ...data, Name: e.target.value })}
+            value={data.name ?? ""}
+            onChange={(e) => setData({ ...data, name: e.target.value })}
           />
         </Form.Group>
         <Form.Group className="mb-2">
           <Form.Label>Capacidad</Form.Label>
           <Form.Control
             type="number"
-            value={data.Capacity ?? 0}
+            value={data.capacity ?? 0}
             onChange={(e) =>
-              setData({ ...data, Capacity: Number(e.target.value) })
+              setData({ ...data, capacity: Number(e.target.value) })
             }
           />
         </Form.Group>
         <Form.Group className="mb-2">
-          <Form.Label>Ubicación</Form.Label>
+          <Form.Label>Tipo de Sala</Form.Label>
           <Form.Control
-            value={data.Location ?? ""}
-            onChange={(e) => setData({ ...data, Location: e.target.value })}
-          />
-        </Form.Group>
-        <Form.Group className="mb-2">
-          <Form.Label>Layout</Form.Label>
-          <Form.Control
-            value={data.Layout ?? ""}
-            onChange={(e) => setData({ ...data, Layout: e.target.value })}
+            value={data.type ?? ""}
+            onChange={(e) => setData({ ...data, type: e.target.value })}
           />
         </Form.Group>
       </Form>

@@ -1,6 +1,7 @@
 import { Reservation } from "../models/reservation.model";
 export declare class BookingService {
-    listReservations(): Promise<Reservation[]>;
+    listAllReservations(): Promise<Reservation[]>;
+    listReservationsByUser(userId: number): Promise<Reservation[]>;
     getReservationById(id: number): Promise<Reservation | null>;
     createReservation(screeningId: number, userId: number, seats: {
         row: number;

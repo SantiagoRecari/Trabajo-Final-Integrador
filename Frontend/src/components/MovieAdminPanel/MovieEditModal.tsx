@@ -44,11 +44,11 @@ export const MovieEditModal: React.FC<MovieEditModalProps> = ({
                   <Form.Label className="fw-bold">Nombre</Form.Label>
                   <Form.Control
                     type="text"
-                    value={editingMovie.Name}
+                    value={editingMovie.name}
                     onChange={(e) =>
                       setEditingMovie({
                         ...editingMovie,
-                        Name: e.target.value,
+                        name: e.target.value,
                       })
                     }
                     required
@@ -60,11 +60,11 @@ export const MovieEditModal: React.FC<MovieEditModalProps> = ({
                   <Form.Label className="fw-bold">Duración (min)</Form.Label>
                   <Form.Control
                     type="number"
-                    value={editingMovie.Length}
+                    value={editingMovie.length}
                     onChange={(e) =>
                       setEditingMovie({
                         ...editingMovie,
-                        Length: parseInt(e.target.value),
+                        length: parseInt(e.target.value),
                       })
                     }
                     required
@@ -79,11 +79,11 @@ export const MovieEditModal: React.FC<MovieEditModalProps> = ({
                   <Form.Label className="fw-bold">Género</Form.Label>
                   <Form.Control
                     type="text"
-                    value={editingMovie.Genre}
+                    value={editingMovie.genre}
                     onChange={(e) =>
                       setEditingMovie({
                         ...editingMovie,
-                        Genre: e.target.value,
+                        genre: e.target.value,
                       })
                     }
                     required
@@ -95,11 +95,11 @@ export const MovieEditModal: React.FC<MovieEditModalProps> = ({
                   <Form.Label className="fw-bold">Director</Form.Label>
                   <Form.Control
                     type="text"
-                    value={editingMovie.Director}
+                    value={editingMovie.director}
                     onChange={(e) =>
                       setEditingMovie({
                         ...editingMovie,
-                        Director: e.target.value,
+                        director: e.target.value,
                       })
                     }
                     required
@@ -114,11 +114,11 @@ export const MovieEditModal: React.FC<MovieEditModalProps> = ({
                   <Form.Label className="fw-bold">Categoría</Form.Label>
                   <Form.Control
                     type="text"
-                    value={editingMovie.Categorie}
+                    value={editingMovie.categorie}
                     onChange={(e) =>
                       setEditingMovie({
                         ...editingMovie,
-                        Categorie: e.target.value,
+                        categorie: e.target.value,
                       })
                     }
                   />
@@ -129,11 +129,11 @@ export const MovieEditModal: React.FC<MovieEditModalProps> = ({
                   <Form.Label className="fw-bold">Idioma</Form.Label>
                   <Form.Control
                     type="text"
-                    value={editingMovie.Lenguage}
+                    value={editingMovie.lenguage}
                     onChange={(e) =>
                       setEditingMovie({
                         ...editingMovie,
-                        Lenguage: e.target.value,
+                        lenguage: e.target.value,
                       })
                     }
                   />
@@ -146,11 +146,11 @@ export const MovieEditModal: React.FC<MovieEditModalProps> = ({
               <Form.Control
                 as="textarea"
                 rows={3}
-                value={editingMovie.Description}
+                value={editingMovie.description}
                 onChange={(e) =>
                   setEditingMovie({
                     ...editingMovie,
-                    Description: e.target.value,
+                    description: e.target.value,
                   })
                 }
                 required
@@ -161,11 +161,11 @@ export const MovieEditModal: React.FC<MovieEditModalProps> = ({
               <Form.Label className="fw-bold">URL del Poster</Form.Label>
               <Form.Control
                 type="text"
-                value={editingMovie.Poster}
+                value={editingMovie.poster}
                 onChange={(e) =>
                   setEditingMovie({
                     ...editingMovie,
-                    Poster: e.target.value,
+                    poster: e.target.value,
                   })
                 }
               />
@@ -175,11 +175,11 @@ export const MovieEditModal: React.FC<MovieEditModalProps> = ({
               <Form.Check
                 type="checkbox"
                 label="¿Incluir subtítulos?"
-                checked={editingMovie.Subtitles}
+                checked={editingMovie.subtitles}
                 onChange={(e) =>
                   setEditingMovie({
                     ...editingMovie,
-                    Subtitles: e.target.checked,
+                    subtitles: e.target.checked,
                   })
                 }
               />

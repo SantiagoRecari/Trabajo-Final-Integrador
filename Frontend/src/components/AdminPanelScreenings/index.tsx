@@ -9,16 +9,19 @@ import {
   Modal,
   InputGroup,
 } from "react-bootstrap";
-import type { Screening, Movie } from "./types";
+import { useAuth } from "../../contexts/AuthContext";
+import type { Screening, Movie, Room } from "./types";
 import ScreeningView from "./ScreeningView";
 import ScreeningForm from "./ScreeningForm";
 
 export const AdminPanelScreenings: React.FC = () => {
   const API_BASE = "http://127.0.0.1:3000/api";
   const USE_STATIC = Boolean(import.meta.env.VITE_STATIC_MOCKS);
+  const { token } = useAuth();
 
   const [screenings, setScreenings] = useState<Screening[]>([]);
   const [movies, setMovies] = useState<Movie[]>([]);
+  const [rooms, setRooms] = useState<Room[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,13 +36,13 @@ export const AdminPanelScreenings: React.FC = () => {
   const [editing, setEditing] = useState<Screening | null>(null);
   const [creating, setCreating] = useState<boolean>(false);
   const [creatingPayload, setCreatingPayload] = useState<Partial<Screening>>(
-    {}
+    {},
   );
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     loadAll();
-  }, []);
+  }, [token]);
 
   async function loadAll() {
     setLoading(true);
@@ -50,19 +53,31 @@ export const AdminPanelScreenings: React.FC = () => {
         const screeningsJson = await (
           await fetch(`/mocks/screenings.json`)
         ).json();
+        const roomsJson = await (await fetch(`/mocks/rooms.json`)).json();
         setMovies(Array.isArray(moviesJson) ? moviesJson : []);
         setScreenings(Array.isArray(screeningsJson) ? screeningsJson : []);
+        setRooms(Array.isArray(roomsJson) ? roomsJson : []);
       } else {
-        const [mRes, sRes] = await Promise.all([
-          fetch(`${API_BASE}/movies`),
-          fetch(`${API_BASE}/screenings`),
+        const [mRes, sRes, rRes] = await Promise.all([
+          fetch(`${API_BASE}/movies`, {
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+          }),
+          fetch(`${API_BASE}/screenings`, {
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+          }),
+          fetch(`${API_BASE}/rooms`, {
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+          }),
         ]);
         if (!mRes.ok) throw new Error("Error cargando películas");
         if (!sRes.ok) throw new Error("Error cargando funciones");
+        if (!rRes.ok) throw new Error("Error cargando salas");
         const moviesJson = await mRes.json();
         const screeningsJson = await sRes.json();
+        const roomsJson = await rRes.json();
         setMovies(Array.isArray(moviesJson) ? moviesJson : []);
         setScreenings(Array.isArray(screeningsJson) ? screeningsJson : []);
+        setRooms(Array.isArray(roomsJson) ? roomsJson : []);
       }
     } catch (err: any) {
       console.error(err);
@@ -76,8 +91,8 @@ export const AdminPanelScreenings: React.FC = () => {
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return screenings.filter((s) => {
-      const movie = movies.find((m) => m.IdMovie === s.movieId);
-      const movieName = movie?.Name?.toLowerCase() ?? "";
+      const movie = movies.find((m) => m.idMovie === s.movieId);
+      const movieName = movie?.name?.toLowerCase() ?? "";
       const matchSearch =
         !q ||
         String(s.idScreening).includes(q) ||
@@ -88,7 +103,7 @@ export const AdminPanelScreenings: React.FC = () => {
         movieFilter === "all" || String(s.movieId) === movieFilter;
       return matchSearch && matchMovie;
     });
-  }, [screenings, movies, search, movieFilter]);
+  }, [screenings, movies, rooms, search, movieFilter]);
 
   const total = filtered.length;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -100,7 +115,7 @@ export const AdminPanelScreenings: React.FC = () => {
 
   const pageItems = filtered.slice(
     (pageClamped - 1) * pageSize,
-    pageClamped * pageSize
+    pageClamped * pageSize,
   );
 
   // view
@@ -121,7 +136,7 @@ export const AdminPanelScreenings: React.FC = () => {
     try {
       if (USE_STATIC) {
         setScreenings((s) =>
-          s.map((it) => (it.idScreening === toSave.idScreening ? toSave : it))
+          s.map((it) => (it.idScreening === toSave.idScreening ? toSave : it)),
         );
         setEditing(null);
       } else {
@@ -129,9 +144,12 @@ export const AdminPanelScreenings: React.FC = () => {
           `${API_BASE}/screenings/${toSave.idScreening}`,
           {
             method: "PUT",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+              "Content-Type": "application/json",
+              ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            },
             body: JSON.stringify(toSave),
-          }
+          },
         );
         if (!res.ok) {
           const text = await res.text();
@@ -152,7 +170,8 @@ export const AdminPanelScreenings: React.FC = () => {
   // create
   function openCreate() {
     setCreatingPayload({
-      movieId: movies.length > 0 ? movies[0].IdMovie : undefined,
+      movieId: movies.length > 0 ? movies[0].idMovie : undefined,
+      roomId: rooms.length > 0 ? rooms[0].idRoom : undefined,
       date: new Date().toISOString().slice(0, 10),
       start: new Date().toISOString(),
       ticketPrice: 0,
@@ -186,7 +205,10 @@ export const AdminPanelScreenings: React.FC = () => {
       } else {
         const res = await fetch(`${API_BASE}/screenings`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
           body: JSON.stringify(payload),
         });
         if (!res.ok) {
@@ -213,14 +235,21 @@ export const AdminPanelScreenings: React.FC = () => {
     try {
       if (USE_STATIC) {
         setScreenings((p) =>
-          p.filter((it) => it.idScreening !== s.idScreening)
+          p.filter((it) => it.idScreening !== s.idScreening),
         );
         return;
       }
       const res = await fetch(`${API_BASE}/screenings/${s.idScreening}`, {
         method: "DELETE",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       if (!res.ok) {
+        // Check for 409 Conflict status
+        if (res.status === 409) {
+          const errorBody = await res.json();
+          alert(`Error: ${errorBody.message}`);
+          return;
+        }
         const text = await res.text();
         throw new Error(text || `HTTP ${res.status}`);
       }
@@ -245,11 +274,11 @@ export const AdminPanelScreenings: React.FC = () => {
         "ticketPrice",
       ],
       ...filtered.map((s) => {
-        const movie = movies.find((m) => m.IdMovie === s.movieId);
+        const movie = movies.find((m) => m.idMovie === s.movieId);
         return [
           s.idScreening,
           s.movieId ?? "",
-          movie?.Name ?? "",
+          movie?.name ?? "",
           s.date ?? "",
           s.start ?? "",
           s.end ?? "",
@@ -274,8 +303,8 @@ export const AdminPanelScreenings: React.FC = () => {
   // export JSON (complete filtered)
   function exportJson() {
     const data = filtered.map((s) => {
-      const movie = movies.find((m) => m.IdMovie === s.movieId);
-      return { ...s, movieName: movie?.Name ?? null };
+      const movie = movies.find((m) => m.idMovie === s.movieId);
+      return { ...s, movieName: movie?.name ?? null };
     });
     const blob = new Blob([JSON.stringify(data, null, 2)], {
       type: "application/json",
@@ -302,14 +331,6 @@ export const AdminPanelScreenings: React.FC = () => {
         <Col className="text-end">
           <Button variant="primary" onClick={openCreate} className="me-2">
             Crear
-          </Button>
-          <Button
-            variant="secondary"
-            onClick={loadAll}
-            className="me-2"
-            disabled={loading}
-          >
-            Recargar
           </Button>
           <Button
             variant="success"
@@ -344,8 +365,8 @@ export const AdminPanelScreenings: React.FC = () => {
           >
             <option value="all">Todas las películas</option>
             {movies.map((m) => (
-              <option key={m.IdMovie} value={String(m.IdMovie)}>
-                {m.Name}
+              <option key={m.idMovie} value={String(m.idMovie)}>
+                {m.name}
               </option>
             ))}
           </Form.Select>
@@ -388,22 +409,25 @@ export const AdminPanelScreenings: React.FC = () => {
                 <th>Inicio</th>
                 <th>Fin</th>
                 <th>Precio</th>
+                <th>Sala</th>
                 <th className="text-end">Acciones</th>
               </tr>
             </thead>
             <tbody>
               {pageItems.map((s) => {
-                const movie = movies.find((m) => m.IdMovie === s.movieId);
+                const movie = movies.find((m) => m.idMovie === s.movieId);
+                const room = rooms.find((r) => r.idRoom === s.roomId);
                 return (
                   <tr key={s.idScreening}>
                     <td>{s.idScreening}</td>
-                    <td>{movie ? movie.Name : `#${s.movieId}`}</td>
-                    <td>{new Date(s.date).toLocaleDateString()}</td>
+                    <td>{movie ? movie.name : `#${s.movieId}`}</td>
+                    <td>{s.date}</td>
                     <td>{new Date(s.start).toLocaleTimeString()}</td>
                     <td>
                       {s.end ? new Date(s.end).toLocaleTimeString() : "-"}
                     </td>
                     <td>${s.ticketPrice}</td>
+                    <td>{room ? room.name : `#${s.roomId}`}</td>
                     <td className="text-end">
                       <Button
                         size="sm"
@@ -434,7 +458,7 @@ export const AdminPanelScreenings: React.FC = () => {
               })}
               {pageItems.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="text-center text-muted">
+                  <td colSpan={8} className="text-center text-muted">
                     No hay resultados
                   </td>
                 </tr>
@@ -500,7 +524,7 @@ export const AdminPanelScreenings: React.FC = () => {
         {viewing && (
           <ScreeningView
             screening={viewing}
-            movie={movies.find((m) => m.IdMovie === viewing.movieId)}
+            movie={movies.find((m) => m.idMovie === viewing.movieId)}
             onClose={() => setViewing(null)}
           />
         )}
@@ -518,6 +542,7 @@ export const AdminPanelScreenings: React.FC = () => {
             <ScreeningForm
               initialData={editing}
               movies={movies}
+              rooms={rooms} // Pass rooms here
               onSave={handleSaveEdit}
               onCancel={() => setEditing(null)}
               saving={saving}
@@ -535,6 +560,7 @@ export const AdminPanelScreenings: React.FC = () => {
           <ScreeningForm
             initialData={creatingPayload}
             movies={movies}
+            rooms={rooms} // Pass rooms here
             onSave={handleCreateSubmit}
             onCancel={() => setCreating(false)}
             saving={saving}

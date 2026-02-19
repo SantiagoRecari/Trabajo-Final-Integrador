@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { ScreeningService } from "../services/screening.services";
+import { ScreeningService, ScreeningHasReservationsError } from "../services/screening.services";
 
 export class ScreeningController {
   private screeningService: ScreeningService;
@@ -114,6 +114,9 @@ export class ScreeningController {
         return res.status(404).json({ message: "Screening not found" });
       }
     } catch (error: any) {
+      if (error instanceof ScreeningHasReservationsError) {
+        return res.status(409).json({ message: error.message }); // 409 Conflict
+      }
       return res.status(500).json({ message: error.message });
     }
   }

@@ -117,6 +117,9 @@ class ScreeningController {
             }
         }
         catch (error) {
+            if (error instanceof screening_services_1.ScreeningHasReservationsError) {
+                return res.status(409).json({ message: error.message }); // 409 Conflict
+            }
             return res.status(500).json({ message: error.message });
         }
     }

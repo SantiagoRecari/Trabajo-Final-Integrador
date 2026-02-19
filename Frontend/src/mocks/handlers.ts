@@ -44,6 +44,45 @@ const screenings = [
 
 let bookings: any[] = [];
 
+const users = [
+  {
+    idUser: 1,
+    name: "admin",
+    email: "admin@example.com",
+    role: "admin",
+  },
+  {
+    idUser: 2,
+    name: "cliente",
+    email: "client@example.com",
+    role: "client",
+  },
+];
+
+const rooms = [
+  {
+    idRoom: 1,
+    Name: "Sala A",
+    Capacity: 80,
+    Location: "Piso 1",
+    Layout: "8x10",
+  },
+  {
+    idRoom: 2,
+    Name: "Sala B",
+    Capacity: 120,
+    Location: "Piso 2",
+    Layout: "10x12",
+  },
+  {
+    idRoom: 3,
+    Name: "Sala C",
+    Capacity: 50,
+    Location: "Piso 1",
+    Layout: "5x10",
+  },
+];
+
 export const handlers = [
   // Movies list
   http.get("http://127.0.0.1:3000/api/movies", (req, res, ctx) => {
@@ -69,7 +108,7 @@ export const handlers = [
             ]
           : [{ row: 3, column: 4 }];
       return res(ctx.status(200), ctx.json({ occupied }));
-    }
+    },
   ),
 
   // Auth: login
@@ -93,12 +132,22 @@ export const handlers = [
         role: "client",
       };
       return res(ctx.status(201), ctx.json({ token: "mock-token-123", user }));
-    }
+    },
   ),
 
   // Bookings list (GET)
   http.get("http://127.0.0.1:3000/api/bookings", (req, res, ctx) => {
     return res(ctx.status(200), ctx.json(bookings));
+  }),
+
+  // Users list (GET)
+  http.get("http://127.0.0.1:3000/api/users", (req, res, ctx) => {
+    return res(ctx.status(200), ctx.json(users));
+  }),
+
+  // Rooms list (GET)
+  http.get("http://127.0.0.1:3000/api/rooms", (req, res, ctx) => {
+    return res(ctx.status(200), ctx.json(rooms));
   }),
 
   // Create booking (POST)
@@ -110,8 +159,8 @@ export const handlers = [
       (b) =>
         b.screening.idScreening === body.screening.idScreening &&
         b.seats.some((s: any) =>
-          requested.some((r: any) => r.row === s.row && r.column === s.column)
-        )
+          requested.some((r: any) => r.row === s.row && r.column === s.column),
+        ),
     );
     if (conflict) {
       return res(ctx.status(409), ctx.json({ message: "Asiento ya ocupado" }));

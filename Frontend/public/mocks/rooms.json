@@ -1,0 +1,23 @@
+[
+  {
+    "idRoom": 1,
+    "Name": "Sala A",
+    "Capacity": 80,
+    "Location": "Piso 1",
+    "Layout": "8x10"
+  },
+  {
+    "idRoom": 2,
+    "Name": "Sala B",
+    "Capacity": 120,
+    "Location": "Piso 2",
+    "Layout": "10x12"
+  },
+  {
+    "idRoom": 3,
+    "Name": "Sala C",
+    "Capacity": 50,
+    "Location": "Piso 1",
+    "Layout": "5x10"
+  }
+]

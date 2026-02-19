@@ -1,36 +1,33 @@
 import React, { useState } from "react";
 import { Form, Button, Row, Col } from "react-bootstrap";
 
-import type { Seat, Screening, Reservation } from "./types";
+import type { Reservation } from "./types";
 
 const BookingForm: React.FC<{
   reservation: Reservation;
   onSave: (r: Reservation) => void;
   onCancel: () => void;
 }> = ({ reservation, onSave, onCancel }) => {
-  const [customerName, setCustomerName] = useState(
-    reservation.customerName || ""
-  );
+  const [userName, setUserName] = useState(reservation.user?.name || "");
   const [date, setDate] = useState(
-    reservation.screening?.date || new Date().toISOString().split("T")[0]
+    reservation.screening?.date || new Date().toISOString().split("T")[0],
   );
   const [start, setStart] = useState(reservation.screening?.start || "");
-  const [seatsText, setSeatsText] = useState(
-    (reservation.seats || []).map((s) => `${s.row}-${s.column}`).join(",")
-  );
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const seats = seatsText.split(",").map((s, idx) => {
-      const [row, col] = s.split("-").map(Number);
-      return { id: idx + 1, row: row || 1, column: col || 1 } as Seat;
-    });
+    // Nota: En la realidad, el backend maneja la creación de asientos
+    // Solo actualizamos los datos de la reserva
     const updated: Reservation = {
       ...reservation,
-      customerName,
-      screening: { ...(reservation.screening || {}), date, start },
-      seats,
-      createdAt: reservation.createdAt || new Date().toISOString(),
+      reservationDate: reservation.reservationDate || new Date().toISOString(),
+      screeningId: reservation.screeningId,
+      userId: reservation.userId,
+      screening: {
+        ...(reservation.screening || ({} as any)),
+        date,
+        start,
+      } as any,
     };
     onSave(updated);
   };
@@ -38,10 +35,11 @@ const BookingForm: React.FC<{
   return (
     <Form onSubmit={handleSubmit}>
       <Form.Group className="mb-2">
-        <Form.Label>Nombre cliente</Form.Label>
+        <Form.Label>Nombre usuario</Form.Label>
         <Form.Control
-          value={customerName}
-          onChange={(e) => setCustomerName(e.target.value)}
+          value={userName}
+          onChange={(e) => setUserName(e.target.value)}
+          disabled
         />
       </Form.Group>
 
@@ -69,10 +67,13 @@ const BookingForm: React.FC<{
       </Row>
 
       <Form.Group className="mb-2">
-        <Form.Label>Asientos (ej: 1-1,1-2)</Form.Label>
+        <Form.Label>Asientos (información de referencia)</Form.Label>
         <Form.Control
-          value={seatsText}
-          onChange={(e) => setSeatsText(e.target.value)}
+          value={(reservation.reservationSeats || [])
+            .map((rs) => `${rs.seat.row}-${rs.seat.column}`)
+            .join(", ")}
+          disabled
+          placeholder="Los asientos no pueden editarse aquí"
         />
       </Form.Group>
 

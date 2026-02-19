@@ -87,13 +87,13 @@ export const MovieList: React.FC<MovieListProps> = ({
               </thead>
               <tbody>
                 {movies.map((m) => (
-                  <tr key={m.IdMovie}>
-                    <td className="fw-bold">{m.Name}</td>
-                    <td>⏱️ {m.Length} min</td>
-                    <td>📂 {m.Genre}</td>
-                    <td>🎬 {m.Director}</td>
-                    <td>{m.Categorie}</td>
-                    <td>{m.Lenguage}</td>
+                  <tr key={m.idMovie}>
+                    <td className="fw-bold">{m.name}</td>
+                    <td>⏱️ {m.length} min</td>
+                    <td>📂 {m.genre}</td>
+                    <td>🎬 {m.director}</td>
+                    <td>{m.categorie}</td>
+                    <td>{m.lenguage}</td>
                     <td>
                       <Button
                         variant="info"
@@ -114,7 +114,7 @@ export const MovieList: React.FC<MovieListProps> = ({
                       <Button
                         variant="danger"
                         size="sm"
-                        onClick={() => onDelete(m.IdMovie!)}
+                        onClick={() => onDelete(m.idMovie!)}
                       >
                         🗑️ Eliminar
                       </Button>
