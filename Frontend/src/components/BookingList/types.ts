@@ -17,10 +17,23 @@ export interface User {
   email: string;
   role: boolean;
 }
+export interface Movie {
+  idMovie?: number;
+  name: string;
+  length: number;
+  description: string;
+  genre: string;
+  categorie: string;
+  director: string;
+  lenguage: string;
+  subtitles: boolean;
+  poster: string;
+}
 
 export interface Screening {
   idScreening: number;
   movieId: number;
+  movie?: Movie;
   roomId: number;
   date: string;
   start: string;

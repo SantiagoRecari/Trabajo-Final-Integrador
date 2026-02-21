@@ -13,9 +13,29 @@ const BookingForm: React.FC<{
     reservation.screening?.date || new Date().toISOString().split("T")[0],
   );
   const [start, setStart] = useState(reservation.screening?.start || "");
+  const [seatsInput, setSeatsInput] = useState(
+    (reservation.reservationSeats || [])
+      .map((rs) => `${rs.seat.row}-${rs.seat.column}`)
+      .join(", "),
+  );
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+
+    const currentSeats = reservation.reservationSeats || [];
+    // Parse input to find valid seats
+    // Split by comma, space, or other separators
+    const tokens = seatsInput.split(/[ ,]+/).filter((t) => t.trim() !== "");
+
+    // Keep only seats that match the tokens in the input
+    const updatedSeats = currentSeats.filter((rs) => {
+      const label = `${rs.seat.row}-${rs.seat.column}`;
+      return tokens.includes(label);
+    });
+
+    const ticketPrice = reservation.screening?.ticketPrice || 0;
+    const newTotal = updatedSeats.length * ticketPrice;
+
     // Nota: En la realidad, el backend maneja la creación de asientos
     // Solo actualizamos los datos de la reserva
     const updated: Reservation = {
@@ -28,6 +48,8 @@ const BookingForm: React.FC<{
         date,
         start,
       } as any,
+      reservationSeats: updatedSeats,
+      total: newTotal,
     };
     onSave(updated);
   };
@@ -67,14 +89,15 @@ const BookingForm: React.FC<{
       </Row>
 
       <Form.Group className="mb-2">
-        <Form.Label>Asientos (información de referencia)</Form.Label>
+        <Form.Label>Asientos</Form.Label>
         <Form.Control
-          value={(reservation.reservationSeats || [])
-            .map((rs) => `${rs.seat.row}-${rs.seat.column}`)
-            .join(", ")}
-          disabled
-          placeholder="Los asientos no pueden editarse aquí"
+          value={seatsInput}
+          onChange={(e) => setSeatsInput(e.target.value)}
+          placeholder="Ej: 1-2, 1-3 (Elimine para liberar)"
         />
+        <Form.Text className="text-muted">
+          Edite el texto para eliminar asientos. Separe con comas o espacios.
+        </Form.Text>
       </Form.Group>
 
       <div className="text-end">

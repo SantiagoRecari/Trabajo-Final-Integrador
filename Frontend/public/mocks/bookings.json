@@ -19,7 +19,19 @@
       "date": "2025-12-01",
       "start": "2025-12-01T20:00:00Z",
       "end": "2025-12-01T22:00:00Z",
-      "ticketPrice": 350
+      "ticketPrice": 350,
+      "movie": {
+        "idMovie": 1,
+        "name": "La Gran Aventura",
+        "description": "Una película de aventura épica.",
+        "length": 120,
+        "genre": "Aventura",
+        "categorie": "PG-13",
+        "director": "Juan Pérez",
+        "lenguage": "Español",
+        "subtitles": false,
+        "poster": "https://via.placeholder.com/300x450?text=La+Gran+Aventura"
+      }
     },
     "reservationSeats": [
       {

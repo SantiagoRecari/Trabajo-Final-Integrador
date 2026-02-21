@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.createBooking = exports.getAllBookingsAdmin = exports.getBookings = void 0;
+exports.deleteBooking = exports.updateBooking = exports.createBooking = exports.getAllBookingsAdmin = exports.getBookings = void 0;
 const booking_services_1 = __importDefault(require("../services/booking.services"));
 const getBookings = async (req, res) => {
     try {
@@ -64,4 +64,36 @@ const createBooking = async (req, res) => {
     }
 };
 exports.createBooking = createBooking;
+const updateBooking = async (req, res) => {
+    const { id } = req.params;
+    const { seats } = req.body; // Expecting { row, column }[]
+    if (!seats || !Array.isArray(seats)) {
+        return res.status(400).json({ message: "Invalid seats data" });
+    }
+    try {
+        const updated = await booking_services_1.default.updateReservation(Number(id), seats);
+        return res.json(updated);
+    }
+    catch (err) {
+        if (err.message && err.message.includes("occupied")) {
+            return res.status(409).json({ message: err.message });
+        }
+        return res.status(500).json({ message: err.message || "Unknown error" });
+    }
+};
+exports.updateBooking = updateBooking;
+const deleteBooking = async (req, res) => {
+    const { id } = req.params;
+    try {
+        await booking_services_1.default.deleteReservation(Number(id));
+        return res.status(204).send();
+    }
+    catch (err) {
+        if (err.message === "Reservation not found") {
+            return res.status(404).json({ message: "Reservation not found" });
+        }
+        return res.status(500).json({ message: err.message || "Unknown error" });
+    }
+};
+exports.deleteBooking = deleteBooking;
 //# sourceMappingURL=booking.controller.js.map
