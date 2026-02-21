@@ -3,99 +3,89 @@ import { Seat } from "../models/seat.model";
 import { sequelize } from "../config/database";
 
 export class RoomService {
-  /**
-   * Calcula filas y columnas simétricas próximas a la capacidad deseada
-   * Por ejemplo: 40 -> 8x5, 60 -> 8x8 (redondeado a 64), 30 -> 6x5
-   */
-  private calculateSymmetricMatrix(capacity: number): {
-    rows: number;
-    columns: number;
-    actualCapacity: number;
-  } {
-    if (capacity < 1) capacity = 1;
-
-    // Buscar el par de factores más cercano entre sí
-    let bestRows = 1;
-    let bestCols = capacity;
-    let bestDiff = capacity - 1;
-
-    for (let i = 1; i <= Math.sqrt(capacity); i++) {
-      if (capacity % i === 0) {
-        const j = capacity / i;
-        const diff = Math.abs(i - j);
-        if (diff < bestDiff) {
-          bestDiff = diff;
-          bestRows = i;
-          bestCols = j;
-        }
-      }
-    }
-
-    // Asegurarse de que rows >= cols para consistencia
-    if (bestRows < bestCols) {
-      [bestRows, bestCols] = [bestCols, bestRows];
-    }
-
-    return {
-      rows: bestRows,
-      columns: bestCols,
-      actualCapacity: bestRows * bestCols,
-    };
-  }
-
   async getRoomById(id: number): Promise<Room | null> {
-    return await Room.findByPk(id, { include: ["seats"] });
+    return await Room.findOne({
+      where: { idRoom: id, isActive: true },
+      include: ["seats"],
+    });
   }
 
   async getRoomSeats(roomId: number): Promise<Seat[]> {
-    const room = await Room.findByPk(roomId, { include: ["seats"] });
+    const room = await Room.findOne({
+      where: { idRoom: roomId, isActive: true },
+      include: ["seats"],
+    });
     if (!room) return [];
     return room.seats || [];
   }
 
   async getAllRooms(): Promise<Room[]> {
-    return await Room.findAll({ include: ["seats"] });
+    return await Room.findAll({
+      where: { isActive: true },
+      include: ["seats"],
+    });
   }
 
-  async createRoom(data: Partial<Room>): Promise<Room> {
+  async createRoom(data: {
+    name: string;
+    type: string;
+    rows: number;
+    cols: number;
+    seats?: { row: number; column: number; type: string }[];
+  }): Promise<Room> {
     const t = await sequelize.transaction();
     try {
-      if (!data.capacity || data.capacity < 1) {
-        throw new Error("Capacity must be greater than 0");
+      const { name, type, rows, cols, seats } = data;
+
+      if (rows < 1 || cols < 1) {
+        throw new Error("Rows and columns must be greater than 0");
       }
 
-      // Calcular matriz simétrica
-      const { rows, columns, actualCapacity } = this.calculateSymmetricMatrix(
-        data.capacity,
-      );
+      // If seats are provided, use them. Otherwise, generate standard seats.
+      const seatsToCreate = [];
+      let capacity = 0;
 
-      // Crear la sala con la capacidad actual (puede variar ligeramente)
+      if (seats && seats.length > 0) {
+        for (const s of seats) {
+          seatsToCreate.push(s);
+          if (s.type !== "Empty") {
+            capacity++;
+          }
+        }
+      } else {
+        for (let r = 1; r <= rows; r++) {
+          for (let c = 1; c <= cols; c++) {
+            seatsToCreate.push({
+              row: r,
+              column: c,
+              type: "Standard",
+            });
+            capacity++;
+          }
+        }
+      }
+
       const room = await Room.create(
         {
-          name: data.name,
-          type: data.type,
-          capacity: actualCapacity,
+          name,
+          type,
+          rows,
+          cols,
+          capacity,
+          isActive: true,
         },
         { transaction: t },
       );
 
-      // Crear asientos en matriz
-      const seatsToCreate = [];
-      for (let row = 1; row <= rows; row++) {
-        for (let col = 1; col <= columns; col++) {
-          seatsToCreate.push({
-            roomId: room.idRoom,
-            row,
-            column: col,
-          });
-        }
-      }
+      const seatsWithRoomId = seatsToCreate.map((s) => ({
+        ...s,
+        roomId: room.idRoom,
+      }));
 
-      await Seat.bulkCreate(seatsToCreate, { transaction: t });
+      await Seat.bulkCreate(seatsWithRoomId, { transaction: t });
 
       await t.commit();
 
-      // Retornar la sala con sus asientos
       return (await Room.findByPk(room.idRoom, { include: ["seats"] })) as Room;
     } catch (error) {
       await t.rollback();
@@ -103,14 +93,50 @@ export class RoomService {
     }
   }
 
-  async updateRoom(id: number, data: Partial<Room>): Promise<Room | null> {
-    const room = await Room.findByPk(id);
-    if (!room) return null;
-    return await room.update(data);
+  async updateRoom(
+    id: number,
+    data: Partial<Room> & {
+      seats?: { row: number; column: number; type: string }[];
+    },
+  ): Promise<Room | null> {
+    const t = await sequelize.transaction();
+    try {
+      const room = await Room.findByPk(id);
+      if (!room) return null;
+
+      // If dimensions change, we might need to recreate seats or handle it carefully.
+      // For now, let's allow updating basic info and seat configuration.
+      
+      if (data.seats) {
+        // Remove old seats and create new ones
+        await Seat.destroy({ where: { roomId: id }, transaction: t });
+        
+        const seatsWithRoomId = data.seats.map((s) => ({
+          ...s,
+          roomId: id,
+        }));
+        await Seat.bulkCreate(seatsWithRoomId, { transaction: t });
+        
+        // Recalculate capacity
+        data.capacity = data.seats.filter(s => s.type !== 'Empty').length;
+      }
+
+      await room.update(data, { transaction: t });
+      await t.commit();
+      
+      return await Room.findByPk(id, { include: ["seats"] });
+    } catch (error) {
+      await t.rollback();
+      throw error;
+    }
   }
 
   async deleteRoom(id: number): Promise<boolean> {
-    const count = await Room.destroy({ where: { idRoom: id } });
-    return count > 0;
+    const room = await Room.findByPk(id);
+    if (!room) return false;
+    
+    // Soft delete
+    await room.update({ isActive: false });
+    return true;
   }
 }

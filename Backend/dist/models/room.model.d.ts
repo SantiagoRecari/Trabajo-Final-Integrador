@@ -5,6 +5,9 @@ export declare class Room extends Model {
     name: string;
     capacity: number;
     type: string;
+    rows: number;
+    cols: number;
+    isActive: boolean;
     seats: Seat[];
 }
 //# sourceMappingURL=room.model.d.ts.map

@@ -45,7 +45,7 @@ router.post("/seed", async (req, res) => {
                 director: "Christopher Nolan",
                 lenguage: "Inglés",
                 subtitles: true,
-                poster: "",
+                poster: "https://m.media-amazon.com/images/I/919N1Yv3lHL._AC_SL1500_.jpg",
             },
             {
                 name: "The Dark Knight",
@@ -95,21 +95,21 @@ router.post("/seed", async (req, res) => {
         const createdMovies = await movie_model_1.Movie.bulkCreate(movies);
         // 2. Rooms
         const rooms = [
-            { name: "Sala 1", capacity: 40, type: "2D" },
-            { name: "Sala 2", capacity: 60, type: "3D" },
+            { name: "Sala 1", capacity: 40, type: "2D", rows: 5, cols: 8, isActive: true },
+            { name: "Sala 2", capacity: 60, type: "3D", rows: 6, cols: 10, isActive: true },
         ];
         const createdRooms = await room_model_1.Room.bulkCreate(rooms);
         // 3. Seats
         const seatsData = [];
         for (const room of createdRooms) {
-            // Create a grid of seats based on capacity (approx)
-            const rows = 5;
-            const cols = Math.ceil(room.capacity / rows);
-            for (let r = 1; r <= rows; r++) {
-                for (let c = 1; c <= cols; c++) {
-                    if (seatsData.length < room.capacity + (room.idRoom - 1) * 1000) { // check limit logic? Just fill grid
-                        seatsData.push({ row: r, column: c, roomId: room.idRoom });
-                    }
+            for (let r = 1; r <= room.rows; r++) {
+                for (let c = 1; c <= room.cols; c++) {
+                    seatsData.push({
+                        row: r,
+                        column: c,
+                        roomId: room.idRoom,
+                        type: "Standard"
+                    });
                 }
             }
         }

@@ -163,17 +163,16 @@ export const AdminPanelRoom: React.FC = () => {
     setSaving(true);
     setError(null);
     try {
-      const payload = {
-        name: data.name,
-        capacity: data.capacity,
-        type: data.type,
-      };
       if (USE_STATIC) {
         const created: Room = {
           idRoom: Date.now(),
-          name: payload.name || "Sala",
-          capacity: payload.capacity || 0,
-          type: payload.type || "General",
+          name: data.name || "Sala",
+          capacity: data.capacity || 0,
+          type: data.type || "General",
+          rows: data.rows || 0,
+          cols: data.cols || 0,
+          isActive: true,
+          seats: data.seats || [],
         };
         setRooms((s) => [created, ...s]);
         setCreating(false);
@@ -185,7 +184,7 @@ export const AdminPanelRoom: React.FC = () => {
             "Content-Type": "application/json",
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
-          body: JSON.stringify(payload),
+          body: JSON.stringify(data),
         });
         if (!res.ok) {
           const text = await res.text();

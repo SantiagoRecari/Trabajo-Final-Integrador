@@ -38,6 +38,14 @@ __decorate([
     __metadata("design:type", Number)
 ], Seat.prototype, "column", void 0);
 __decorate([
+    (0, sequelize_typescript_1.Column)({
+        type: sequelize_typescript_1.DataType.STRING,
+        allowNull: false,
+        defaultValue: "Standard",
+    }),
+    __metadata("design:type", String)
+], Seat.prototype, "type", void 0);
+__decorate([
     (0, sequelize_typescript_1.ForeignKey)(() => room_model_1.Room),
     sequelize_typescript_1.Column,
     __metadata("design:type", Number)

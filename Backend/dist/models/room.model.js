@@ -45,6 +45,30 @@ __decorate([
     __metadata("design:type", String)
 ], Room.prototype, "type", void 0);
 __decorate([
+    (0, sequelize_typescript_1.Column)({
+        type: sequelize_typescript_1.DataType.INTEGER,
+        allowNull: false,
+        defaultValue: 0,
+    }),
+    __metadata("design:type", Number)
+], Room.prototype, "rows", void 0);
+__decorate([
+    (0, sequelize_typescript_1.Column)({
+        type: sequelize_typescript_1.DataType.INTEGER,
+        allowNull: false,
+        defaultValue: 0,
+    }),
+    __metadata("design:type", Number)
+], Room.prototype, "cols", void 0);
+__decorate([
+    (0, sequelize_typescript_1.Column)({
+        type: sequelize_typescript_1.DataType.BOOLEAN,
+        allowNull: false,
+        defaultValue: true,
+    }),
+    __metadata("design:type", Boolean)
+], Room.prototype, "isActive", void 0);
+__decorate([
     (0, sequelize_typescript_1.HasMany)(() => seat_model_1.Seat),
     __metadata("design:type", Array)
 ], Room.prototype, "seats", void 0);

@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { RoomService } from "../services/room.services";
+import { Room } from "../models/room.model";
 
 export class RoomController {
   private roomService: RoomService;
@@ -52,11 +53,13 @@ export class RoomController {
 
   async createRoom(req: Request, res: Response): Promise<Response> {
     try {
-      const { name, capacity, type } = req.body;
+      const { name, type, rows, cols, seats } = req.body;
       const room = await this.roomService.createRoom({
         name,
-        capacity,
         type,
+        rows: Number(rows),
+        cols: Number(cols),
+        seats,
       });
       return res.status(201).json(room);
     } catch (error: any) {
@@ -72,12 +75,17 @@ export class RoomController {
       return res.status(400).json({ message: "Invalid id param" });
 
     try {
-      const { name, capacity, type } = req.body;
-      const result = await this.roomService.updateRoom(id, {
-        name,
-        capacity,
-        type,
-      });
+      const { name, type, rows, cols, seats } = req.body;
+
+      const payload: Partial<Room> & { seats?: any } = {};
+      if (name) payload.name = name;
+      if (type) payload.type = type;
+      if (seats) payload.seats = seats;
+      if (rows) payload.rows = Number(rows);
+      if (cols) payload.cols = Number(cols);
+
+      const result = await this.roomService.updateRoom(id, payload);
+
       if (result) {
         return res.status(200).json(result);
       } else {

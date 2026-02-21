@@ -25,6 +25,13 @@ export class Seat extends Model {
   })
   declare column: number;
 
+  @Column({
+    type: DataType.STRING,
+    allowNull: false,
+    defaultValue: "Standard",
+  })
+  declare type: string;
+
   @ForeignKey(() => Room)
   @Column
   declare roomId: number;
