@@ -187,7 +187,7 @@ const BookingList: React.FC = () => {
       r.screening?.date ?? "",
       r.screening?.start ?? "",
       (r.reservationSeats || [])
-        .map((rs) => `${rs.seat.row}-${rs.seat.column}`)
+        .map((rs) => `${String.fromCharCode(64 + rs.seat.row)}${rs.seat.column}`)
         .join("|") || "",
       r.reservationDate || "",
     ]);
@@ -295,7 +295,7 @@ const BookingList: React.FC = () => {
               <td>{r.screening?.start}</td>
               <td>
                 {(r.reservationSeats || [])
-                  .map((rs) => `${rs.seat.row}-${rs.seat.column}`)
+                  .map((rs) => `${String.fromCharCode(64 + rs.seat.row)}${rs.seat.column}`)
                   .join(", ")}
               </td>
               <td>

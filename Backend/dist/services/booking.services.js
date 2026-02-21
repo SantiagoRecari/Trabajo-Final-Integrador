@@ -7,6 +7,7 @@ const reservation_seat_model_1 = require("../models/reservation-seat.model");
 const screening_model_1 = require("../models/screening.model");
 const seat_model_1 = require("../models/seat.model");
 const movie_model_1 = require("../models/movie.model");
+const room_model_1 = require("../models/room.model");
 const database_1 = require("../config/database");
 const sequelize_1 = require("sequelize");
 class BookingService {
@@ -21,6 +22,9 @@ class BookingService {
                     include: [
                         {
                             model: movie_model_1.Movie,
+                        },
+                        {
+                            model: room_model_1.Room, // Include the Room model here
                         },
                     ],
                 },
@@ -41,6 +45,9 @@ class BookingService {
                         {
                             model: movie_model_1.Movie,
                         },
+                        {
+                            model: room_model_1.Room, // Include the Room model here
+                        },
                     ],
                 },
                 {
@@ -58,6 +65,9 @@ class BookingService {
                     include: [
                         {
                             model: movie_model_1.Movie,
+                        },
+                        {
+                            model: room_model_1.Room, // Include the Room model here
                         },
                     ],
                 },

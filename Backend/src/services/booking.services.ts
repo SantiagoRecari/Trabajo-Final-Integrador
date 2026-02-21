@@ -4,6 +4,7 @@ import { ReservationSeat } from "../models/reservation-seat.model";
 import { Screening } from "../models/screening.model";
 import { Seat } from "../models/seat.model";
 import { Movie } from "../models/movie.model";
+import { Room } from "../models/room.model";
 import { sequelize } from "../config/database";
 import { Op } from "sequelize";
 
@@ -19,6 +20,9 @@ export class BookingService {
           include: [
             {
               model: Movie,
+            },
+            {
+              model: Room, // Include the Room model here
             },
           ],
         },
@@ -40,6 +44,9 @@ export class BookingService {
             {
               model: Movie,
             },
+            {
+              model: Room, // Include the Room model here
+            },
           ],
         },
         {
@@ -58,6 +65,9 @@ export class BookingService {
           include: [
             {
               model: Movie,
+            },
+            {
+              model: Room, // Include the Room model here
             },
           ],
         },

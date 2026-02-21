@@ -183,21 +183,15 @@ export const AdminPanelScreenings: React.FC = () => {
     setSaving(true);
     setError(null);
     try {
-      const payload: any = {
-        movieId: data.movieId,
-        date: data.date,
-        start: data.start,
-        end: data.end,
-        ticketPrice: data.ticketPrice,
-      };
       if (USE_STATIC) {
         const created: Screening = {
           idScreening: Date.now(),
-          movieId: payload.movieId,
-          date: payload.date,
-          start: payload.start,
-          end: payload.end,
-          ticketPrice: payload.ticketPrice,
+          movieId: data.movieId,
+          roomId: data.roomId,
+          date: data.date,
+          start: data.start,
+          end: data.end,
+          ticketPrice: data.ticketPrice,
         };
         setScreenings((s) => [created, ...s]);
         setCreating(false);
@@ -209,13 +203,12 @@ export const AdminPanelScreenings: React.FC = () => {
             "Content-Type": "application/json",
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
-          body: JSON.stringify(payload),
+          body: JSON.stringify(data),
         });
         if (!res.ok) {
           const text = await res.text();
           throw new Error(text || `HTTP ${res.status}`);
         }
-        // refresh
         await loadAll();
         setCreating(false);
         setCreatingPayload({});
