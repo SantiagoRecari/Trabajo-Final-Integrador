@@ -7,6 +7,7 @@ import userRoutes from "./routes/user.routes";
 import bookingRoutes from "./routes/booking.routes";
 import seedRoutes from "./routes/seed.routes";
 import roomRoutes from "./routes/room.routes";
+import carouselRoutes from "./routes/carousel.routes"; // Importar rutas del carrusel
 
 const app = express();
 
@@ -18,6 +19,10 @@ app.use(
   }),
 );
 app.use(express.json());
+app.use(express.urlencoded({ extended: true })); // Necesario para Multer
+
+// Servir archivos estáticos desde la carpeta 'uploads'
+app.use('/uploads', express.static('uploads'));
 
 app.use("/api", movieRoutes);
 app.use("/api", authRoutes);
@@ -26,6 +31,7 @@ app.use("/api", userRoutes);
 app.use("/api", bookingRoutes);
 app.use("/api", seedRoutes);
 app.use("/api", roomRoutes);
+app.use("/api", carouselRoutes); // Usar rutas del carrusel
 
 app.get("/", (req, res) => res.send("API Mock Server running"));
 

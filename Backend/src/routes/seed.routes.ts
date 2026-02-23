@@ -7,6 +7,8 @@ import { Screening } from "../models/screening.model";
 import { Reservation } from "../models/reservation.model";
 import { ReservationSeat } from "../models/reservation-seat.model";
 import bcrypt from "bcryptjs";
+import { db as carouselDb } from "../controllers/carousel.controller"; // Importar la "base de datos" del carrusel
+import { CarouselItem } from "../models/carousel.model";
 
 const router = Router();
 
@@ -21,7 +23,44 @@ router.post("/seed", async (req: Request, res: Response) => {
     await Movie.destroy({ where: {}, truncate: false });
     await User.destroy({ where: {}, truncate: false });
 
-    // 1. Movies
+    // Clear carousel data
+    carouselDb.splice(0, carouselDb.length); // Vaciar el array
+
+    const baseUrl = `${req.protocol}://${req.get('host')}`;
+
+    // 1. Carousel Items
+    const initialCarouselItems: CarouselItem[] = [
+      {
+        id: "carousel-1",
+        title: "Estreno de Verano",
+        subtitle: "No te pierdas nuestra nueva película",
+        desktopImageUrl: `${baseUrl}/uploads/carousel/seed-banner-1.jpg`,
+        link: "/movies/summer-premiere",
+        order: 1,
+        isActive: true,
+      },
+      {
+        id: "carousel-2",
+        title: "Oferta Especial",
+        subtitle: "2x1 en entradas todos los martes",
+        desktopImageUrl: `${baseUrl}/uploads/carousel/seed-banner-2.jpg`,
+        link: "/offers/tuesday-2x1",
+        order: 2,
+        isActive: true,
+      },
+      {
+        id: "carousel-3",
+        title: "Noche de Clásicos",
+        subtitle: "Revive los clásicos en pantalla grande.",
+        desktopImageUrl: `${baseUrl}/uploads/carousel/seed-banner-3.jpg`,
+        link: "/classics",
+        order: 3,
+        isActive: false, // Este no estará activo inicialmente
+      },
+    ];
+    carouselDb.push(...initialCarouselItems);
+
+    // 2. Movies
     const movies = [
       {
         name: "Inception",
@@ -92,14 +131,14 @@ router.post("/seed", async (req: Request, res: Response) => {
     ];
     const createdMovies = await Movie.bulkCreate(movies);
 
-    // 2. Rooms
+    // 3. Rooms
     const rooms = [
       { name: "Sala 1", capacity: 40, type: "2D", rows: 5, cols: 8, isActive: true },
       { name: "Sala 2", capacity: 60, type: "3D", rows: 6, cols: 10, isActive: true },
     ];
     const createdRooms = await Room.bulkCreate(rooms);
 
-    // 3. Seats
+    // 4. Seats
     const seatsData = [];
     for (const room of createdRooms) {
       for (let r = 1; r <= room.rows; r++) {
@@ -115,7 +154,7 @@ router.post("/seed", async (req: Request, res: Response) => {
     }
     await Seat.bulkCreate(seatsData);
 
-    // 4. Users
+    // 5. Users
     const users = [
       {
         name: "Admin",
@@ -132,7 +171,7 @@ router.post("/seed", async (req: Request, res: Response) => {
     ];
     await User.bulkCreate(users);
 
-    // 5. Screenings
+    // 6. Screenings
     if (createdMovies.length > 0 && createdRooms.length > 0) {
       const now = new Date();
       const screenings = [

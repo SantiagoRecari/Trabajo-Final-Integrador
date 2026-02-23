@@ -1,0 +1,26 @@
+[
+  {
+    "id": "1",
+    "title": "Estreno de Verano",
+    "subtitle": "No te pierdas nuestra nueva película",
+    "imageUrl": "https://images.unsplash.com/photo-1536440136628-849c177e76a1?q=80&w=2525&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+    "link": "/movies/summer-premiere",
+    "isActive": true
+  },
+  {
+    "id": "2",
+    "title": "Oferta Especial",
+    "subtitle": "2x1 en entradas todos los martes",
+    "imageUrl": "https://images.unsplash.com/photo-1440404653325-ab127d49abc1?q=80&w=2670&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+    "link": "/offers/tuesday-2x1",
+    "isActive": true
+  },
+  {
+    "id": "3",
+    "title": "Noche de Clásicos",
+    "subtitle": "Revive los clásicos en pantalla grande.",
+    "imageUrl": "https://images.unsplash.com/photo-1489599849927-2ee91e4543e3?q=80&w=2670&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+    "link": "/classics",
+    "isActive": false
+  }
+]

@@ -90,3 +90,20 @@ export async function createBooking(payload: any, token?: string) {
     body: JSON.stringify(payload),
   });
 }
+
+export async function getBanners() {
+  if (USE_STATIC) return fetchJson("/mocks/banners.json");
+  return fetchJson(`${API_BASE}/banners`);
+}
+
+export async function updateBanners(banners: any[]) {
+  if (USE_STATIC) {
+    console.log("Mock updateBanners called with:", banners);
+    return { success: true, data: banners };
+  }
+  return fetchJson(`${API_BASE}/banners`, {
+    method: "POST", // or PUT
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(banners),
+  });
+}
