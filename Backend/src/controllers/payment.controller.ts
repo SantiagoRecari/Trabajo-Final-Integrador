@@ -1,19 +1,15 @@
 import { Request, Response } from "express";
 import paymentService from "../services/payment.service";
 
-/**
- * Crea una preferencia de Mercado Pago para el pago de tickets
- * Body: { userId, screeningId, seatIds: number[] }
- */
 export const createPreference = async (req: Request, res: Response) => {
   try {
     const { userId, screeningId, seatIds } = req.body;
+    const authUser = (req as any).user;
 
-    // Validar que se proporcionen los datos necesarios
-    if (!userId || !screeningId || !seatIds || !Array.isArray(seatIds)) {
+    if (!screeningId || !seatIds || !Array.isArray(seatIds)) {
       return res.status(400).json({
         message:
-          "Missing or invalid required fields: userId, screeningId, seatIds",
+          "Missing or invalid required fields: screeningId, seatIds",
       });
     }
 
@@ -23,11 +19,18 @@ export const createPreference = async (req: Request, res: Response) => {
       });
     }
 
-    // Llamar al servicio para crear la preferencia
+    const resolvedUserId = authUser?.idUser || userId;
+
+    if (!resolvedUserId) {
+      return res.status(401).json({
+        message: "User not authenticated",
+      });
+    }
+
     const preference = await paymentService.createPreference(
-      userId,
-      screeningId,
-      seatIds
+      Number(resolvedUserId),
+      Number(screeningId),
+      seatIds.map((seatId: any) => Number(seatId))
     );
 
     return res.status(201).json({
@@ -37,66 +40,19 @@ export const createPreference = async (req: Request, res: Response) => {
     });
   } catch (error: any) {
     console.error("Error creating preference:", error);
-    return res.status(500).json({
+    const message = error?.message || "Internal server error";
+    const isConflict = message.toLowerCase().includes("occupied");
+    return res.status(isConflict ? 409 : 500).json({
       success: false,
-      message: error.message || "Internal server error",
+      message,
     });
   }
 };
 
-/**
- * Webhook para recibir notificaciones de Mercado Pago
- * Actualiza el estado de la reserva cuando se aprueba el pago
- */
-export const handleWebhook = async (req: Request, res: Response) => {
-  try {
-    const { type, data } = req.body;
-
-    // Mercado Pago envía diferentes tipos de notificaciones
-    // Nos interesa "payment" cuando el estado es "approved"
-    if (type === "payment") {
-      const paymentId = data?.id;
-
-      if (!paymentId) {
-        return res.status(400).json({
-          message: "Missing payment ID in webhook",
-        });
-      }
-
-      // Aquí deberías buscar la preferencia usando el payment ID
-      // Para este flujo simple, asumimos que el external_reference
-      // viene en las notificaciones de Mercado Pago
-
-      // Este es un punto de inicio; necesitarás integrar con la API
-      // de Mercado Pago para obtener los detalles del pago
-      console.log("Webhook received for payment:", paymentId);
-    }
-
-    // Responder inmediatamente a Mercado Pago
-    return res.status(200).json({
-      success: true,
-      message: "Webhook received",
-    });
-  } catch (error: any) {
-    console.error("Error handling webhook:", error);
-    return res.status(500).json({
-      success: false,
-      message: error.message || "Internal server error",
-    });
-  }
-};
-
-/**
- * Webhook mejorado que maneja payment.updated notifications
- * Mercado Pago envía el external_reference en la notificación
- */
 export const handleMercadopagoWebhook = async (req: Request, res: Response) => {
   try {
-    // Validar que sea una notificación de Mercado Pago
     const { type, data, action } = req.body;
 
-    // Mercado Pago puede enviar notificaciones tipo "payment"
-    // También puede ser un webhook de tipo "merchant_order"
     if (!type || !data) {
       return res.status(400).json({
         success: false,
@@ -104,40 +60,14 @@ export const handleMercadopagoWebhook = async (req: Request, res: Response) => {
       });
     }
 
-    // Manejar notificaciones de pago aprobado
-    // type puede ser "payment" o "merchant_order"
-    if (type === "payment" || type === "merchant_order") {
-      const externalReference = data.external_reference;
+    await paymentService.processWebhookNotification(type, data, action);
 
-      if (!externalReference) {
-        console.warn("Webhook without external_reference:", req.body);
-        return res.status(200).json({
-          success: true,
-          message: "Webhook received but no external_reference",
-        });
-      }
-
-      // Si el pago está aprobado (status: "approved")
-      // Mercado Pago lo indicará según el status del pago
-      const status = data.status || action;
-
-      if (status === "approved" || data.status === "approved") {
-        // Actualizar la reserva a "Approved"
-        await paymentService.approveReservation(externalReference);
-        console.log(
-          `Reservation ${externalReference} approved due to successful payment`
-        );
-      }
-    }
-
-    // Siempre responder 200 a Mercado Pago para que no reintente
     return res.status(200).json({
       success: true,
       message: "Webhook processed successfully",
     });
   } catch (error: any) {
     console.error("Error handling Mercado Pago webhook:", error);
-    // Aún así responder 200 para que Mercado Pago no reintente
     return res.status(200).json({
       success: false,
       message: error.message || "Error processing webhook",
@@ -145,10 +75,6 @@ export const handleMercadopagoWebhook = async (req: Request, res: Response) => {
   }
 };
 
-/**
- * Obtiene el estado actual de una reserva
- * Params: reservationId
- */
 export const getReservationStatus = async (req: Request, res: Response) => {
   try {
     const { reservationId } = req.params;
@@ -182,10 +108,6 @@ export const getReservationStatus = async (req: Request, res: Response) => {
   }
 };
 
-/**
- * Cancela una reserva (solo si está en estado Pending)
- * Params: reservationId
- */
 export const cancelReservation = async (req: Request, res: Response) => {
   try {
     const { reservationId } = req.params;
@@ -207,6 +129,22 @@ export const cancelReservation = async (req: Request, res: Response) => {
     });
   } catch (error: any) {
     console.error("Error cancelling reservation:", error);
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Internal server error",
+    });
+  }
+};
+
+export const expirePendingReservations = async (_req: Request, res: Response) => {
+  try {
+    const expiredCount = await paymentService.expirePendingReservations();
+    return res.status(200).json({
+      success: true,
+      message: "Expired reservations processed",
+      data: { expiredCount },
+    });
+  } catch (error: any) {
     return res.status(500).json({
       success: false,
       message: error.message || "Internal server error",

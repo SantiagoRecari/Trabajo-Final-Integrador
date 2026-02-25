@@ -19,6 +19,7 @@ import { ProcesoCompra } from "./components/ProcesoCompra";
 import { Historial } from "./components/Historial";
 import { AdminPanel } from "./components/AdminPanel";
 import { AdminPanelScreenings } from "./components/AdminPanelScreenings";
+import { PaymentResult } from "./components/PaymentResult";
 
 interface Screening {
   idScreening: number;
@@ -314,6 +315,30 @@ function AppContent() {
           element={
             <RequireAuth>
               <Historial />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/payment/success"
+          element={
+            <RequireAuth>
+              <PaymentResult mode="success" />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/payment/failure"
+          element={
+            <RequireAuth>
+              <PaymentResult mode="failure" />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/payment/pending"
+          element={
+            <RequireAuth>
+              <PaymentResult mode="pending" />
             </RequireAuth>
           }
         />

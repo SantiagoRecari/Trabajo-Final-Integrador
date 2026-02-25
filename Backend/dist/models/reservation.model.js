@@ -65,6 +65,48 @@ __decorate([
     __metadata("design:type", Number)
 ], Reservation.prototype, "total", void 0);
 __decorate([
+    (0, sequelize_typescript_1.Column)({
+        type: sequelize_typescript_1.DataType.STRING,
+        allowNull: true,
+    }),
+    __metadata("design:type", Object)
+], Reservation.prototype, "preferenceId", void 0);
+__decorate([
+    (0, sequelize_typescript_1.Column)({
+        type: sequelize_typescript_1.DataType.STRING,
+        allowNull: true,
+    }),
+    __metadata("design:type", Object)
+], Reservation.prototype, "paymentId", void 0);
+__decorate([
+    (0, sequelize_typescript_1.Column)({
+        type: sequelize_typescript_1.DataType.STRING,
+        allowNull: true,
+    }),
+    __metadata("design:type", Object)
+], Reservation.prototype, "paymentStatus", void 0);
+__decorate([
+    (0, sequelize_typescript_1.Column)({
+        type: sequelize_typescript_1.DataType.STRING,
+        allowNull: true,
+    }),
+    __metadata("design:type", Object)
+], Reservation.prototype, "paymentStatusDetail", void 0);
+__decorate([
+    (0, sequelize_typescript_1.Column)({
+        type: sequelize_typescript_1.DataType.DATE,
+        allowNull: true,
+    }),
+    __metadata("design:type", Object)
+], Reservation.prototype, "paidAt", void 0);
+__decorate([
+    (0, sequelize_typescript_1.Column)({
+        type: sequelize_typescript_1.DataType.DATE,
+        allowNull: true,
+    }),
+    __metadata("design:type", Object)
+], Reservation.prototype, "expiresAt", void 0);
+__decorate([
     (0, sequelize_typescript_1.HasMany)(() => reservation_seat_model_1.ReservationSeat),
     __metadata("design:type", Array)
 ], Reservation.prototype, "reservationSeats", void 0);

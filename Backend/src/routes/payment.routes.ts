@@ -4,34 +4,16 @@ import {
   handleMercadopagoWebhook,
   getReservationStatus,
   cancelReservation,
+  expirePendingReservations,
 } from "../controllers/payment.controller";
+import { authenticate, requireAdmin } from "../middleware/auth.middleware";
 
 const router = Router();
 
-/**
- * POST /api/payments/create-preference
- * Crea una preferencia de Mercado Pago
- * Body: { userId, screeningId, seatIds: number[] }
- */
-router.post("/payments/create-preference", createPreference);
-
-/**
- * POST /api/payments/webhook
- * Webhook para recibir notificaciones de Mercado Pago
- * Mercado Pago enviará notificaciones POST a este endpoint
- */
+router.post("/payments/create-preference", authenticate, createPreference);
 router.post("/payments/webhook", handleMercadopagoWebhook);
-
-/**
- * GET /api/payments/reservation/:reservationId
- * Obtiene el estado de una reserva
- */
-router.get("/payments/reservation/:reservationId", getReservationStatus);
-
-/**
- * DELETE /api/payments/reservation/:reservationId
- * Cancela una reserva (solo si está en estado Pending)
- */
-router.delete("/payments/reservation/:reservationId", cancelReservation);
+router.get("/payments/reservation/:reservationId", authenticate, getReservationStatus);
+router.delete("/payments/reservation/:reservationId", authenticate, cancelReservation);
+router.post("/payments/expire-pending", authenticate, requireAdmin, expirePendingReservations);
 
 export default router;

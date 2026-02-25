@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.PaymentService = void 0;
+const sequelize_1 = require("sequelize");
 const user_model_1 = require("../models/user.model");
 const reservation_model_1 = require("../models/reservation.model");
 const reservation_seat_model_1 = require("../models/reservation-seat.model");
@@ -8,58 +9,65 @@ const screening_model_1 = require("../models/screening.model");
 const seat_model_1 = require("../models/seat.model");
 const database_1 = require("../config/database");
 const mercadopago_1 = require("mercadopago");
-// Inicializar el cliente de Mercado Pago
+const PENDING_MINUTES = Number(process.env.PAYMENT_PENDING_MINUTES || 15);
 const client = new mercadopago_1.MercadoPagoConfig({
     accessToken: process.env.MERCADOPAGO_ACCESS_TOKEN || "",
 });
 class PaymentService {
-    /**
-     * Crea una preferencia de pago en Mercado Pago y registra la reserva en la BD
-     * @param userId - ID del usuario
-     * @param screeningId - ID de la función
-     * @param seatIds - Array de IDs de asientos
-     * @returns El objeto de preferencia de Mercado Pago con idReservation en external_reference
-     */
     async createPreference(userId, screeningId, seatIds) {
         const transaction = await database_1.sequelize.transaction();
         try {
-            // 1. Validar usuario existe
-            const user = await user_model_1.User.findByPk(userId);
-            if (!user) {
+            const user = await user_model_1.User.findByPk(userId, { transaction });
+            if (!user)
                 throw new Error("User not found");
-            }
-            // 2. Obtener el Screening con el ticketPrice
-            const screening = await screening_model_1.Screening.findByPk(screeningId);
-            if (!screening) {
+            const screening = await screening_model_1.Screening.findByPk(screeningId, { transaction });
+            if (!screening)
                 throw new Error("Screening not found");
-            }
-            // 3. Validar que todos los asientos existan
             const seats = await seat_model_1.Seat.findAll({
                 where: {
                     idSeat: seatIds,
+                    roomId: screening.roomId,
                 },
+                transaction,
             });
             if (seats.length !== seatIds.length) {
-                throw new Error("One or more seats not found");
+                throw new Error("One or more seats not found for this screening room");
             }
-            // 4. Calcular el total (cantidad de asientos x ticketPrice)
+            const occupied = await reservation_seat_model_1.ReservationSeat.findAll({
+                where: { seatId: seatIds },
+                include: [
+                    {
+                        model: reservation_model_1.Reservation,
+                        where: {
+                            screeningId,
+                            status: {
+                                [sequelize_1.Op.or]: ["Pending", "Approved", "Confirmed", "Paid"],
+                            },
+                        },
+                    },
+                ],
+                transaction,
+            });
+            if (occupied.length > 0) {
+                throw new Error("Some seats are already occupied");
+            }
             const ticketPrice = screening.ticketPrice;
             const total = ticketPrice * seatIds.length;
-            // 5. Crear la reserva en status 'Pending'
+            const expiresAt = new Date(Date.now() + PENDING_MINUTES * 60 * 1000);
             const reservation = await reservation_model_1.Reservation.create({
                 userId,
                 screeningId,
                 status: "Pending",
                 total,
                 reservationDate: new Date(),
+                paymentStatus: "pending",
+                expiresAt,
             }, { transaction });
-            // 6. Crear los registros en ReservationSeat
             const reservationSeats = seatIds.map((seatId) => ({
                 reservationId: reservation.idReservation,
                 seatId,
             }));
             await reservation_seat_model_1.ReservationSeat.bulkCreate(reservationSeats, { transaction });
-            // 7. Crear la preferencia en Mercado Pago
             const preference = new mercadopago_1.Preference(client);
             const preferenceData = {
                 body: {
@@ -77,45 +85,118 @@ class PaymentService {
                         name: user.name,
                         email: user.email,
                     },
+                    back_urls: {
+                        success: process.env.MERCADOPAGO_SUCCESS_URL ||
+                            "http://localhost:5173/payment/success",
+                        failure: process.env.MERCADOPAGO_FAILURE_URL ||
+                            "http://localhost:5173/payment/failure",
+                        pending: process.env.MERCADOPAGO_PENDING_URL ||
+                            "http://localhost:5173/payment/pending",
+                    },
+                    auto_return: "approved",
+                    notification_url: process.env.MERCADOPAGO_WEBHOOK_URL,
                 },
             };
             const mpPreference = await preference.create(preferenceData);
-            // Confirmar la transacción
+            reservation.preferenceId = mpPreference.id || null;
+            await reservation.save({ transaction });
             await transaction.commit();
-            // Retornar la preferencia con el ID de reserva
             return {
                 idReservation: reservation.idReservation,
                 preferenceId: mpPreference.id,
                 initPoint: mpPreference.init_point,
                 sandboxInitPoint: mpPreference.sandbox_init_point,
+                expiresAt: reservation.expiresAt,
             };
         }
         catch (error) {
-            // Revertir transacción en caso de error
             await transaction.rollback();
             throw error;
         }
     }
-    /**
-     * Actualiza el estado de una reserva cuando se aprueba el pago
-     * @param externalReference - El external_reference de la preferencia (idReservation)
-     * @returns La reserva actualizada
-     */
-    async approveReservation(externalReference) {
+    async processWebhookNotification(type, data, action) {
+        if (type === "payment") {
+            const paymentId = data?.id;
+            if (!paymentId)
+                return;
+            await this.syncReservationFromPayment(String(paymentId));
+            return;
+        }
+        if (type === "merchant_order") {
+            const merchantOrderId = data?.id;
+            if (!merchantOrderId)
+                return;
+            const merchantOrder = new mercadopago_1.MerchantOrder(client);
+            const order = await merchantOrder.get({
+                merchantOrderId: String(merchantOrderId),
+            });
+            const payments = order?.payments || [];
+            const approvedPayment = payments.find((p) => p.status === "approved");
+            const latestPayment = approvedPayment || payments[payments.length - 1];
+            if (latestPayment?.id) {
+                await this.syncReservationFromPayment(String(latestPayment.id));
+            }
+            return;
+        }
+        if (action === "payment.updated" && data?.id) {
+            await this.syncReservationFromPayment(String(data.id));
+        }
+    }
+    async syncReservationFromPayment(paymentId) {
+        const payment = new mercadopago_1.Payment(client);
+        const mpPayment = await payment.get({ id: paymentId });
+        const externalReference = mpPayment?.external_reference;
+        if (!externalReference) {
+            throw new Error("Payment without external_reference");
+        }
         const reservationId = parseInt(externalReference, 10);
         const reservation = await reservation_model_1.Reservation.findByPk(reservationId);
         if (!reservation) {
             throw new Error(`Reservation with ID ${reservationId} not found`);
         }
-        reservation.status = "Approved";
+        reservation.paymentId = String(mpPayment.id || paymentId);
+        reservation.paymentStatus = mpPayment.status || null;
+        reservation.paymentStatusDetail = mpPayment.status_detail || null;
+        const amount = Number(mpPayment.transaction_amount || 0);
+        const currency = mpPayment.currency_id;
+        if (currency && currency !== "ARS") {
+            throw new Error(`Invalid payment currency: ${currency}`);
+        }
+        if (reservation.total !== amount) {
+            throw new Error(`Payment amount mismatch. Reservation=${reservation.total} Payment=${amount}`);
+        }
+        if (mpPayment.status === "approved") {
+            if (reservation.status !== "Approved") {
+                reservation.status = "Approved";
+            }
+            reservation.paidAt = new Date();
+        }
+        else if (mpPayment.status === "rejected" ||
+            mpPayment.status === "cancelled" ||
+            mpPayment.status === "refunded" ||
+            mpPayment.status === "charged_back") {
+            if (reservation.status === "Pending") {
+                reservation.status = "Cancelled";
+            }
+        }
         await reservation.save();
         return reservation;
     }
-    /**
-     * Obtiene el estado de una reserva
-     * @param reservationId - ID de la reserva
-     * @returns La reserva con sus asientos asociados
-     */
+    async expirePendingReservations() {
+        const now = new Date();
+        const [count] = await reservation_model_1.Reservation.update({
+            status: "Cancelled",
+            paymentStatus: "expired",
+        }, {
+            where: {
+                status: "Pending",
+                expiresAt: {
+                    [sequelize_1.Op.lte]: now,
+                },
+            },
+        });
+        return count;
+    }
     async getReservationStatus(reservationId) {
         return await reservation_model_1.Reservation.findByPk(reservationId, {
             include: [
@@ -132,11 +213,6 @@ class PaymentService {
             ],
         });
     }
-    /**
-     * Cancela una reserva (la marca como Cancelled)
-     * @param reservationId - ID de la reserva
-     * @returns La reserva actualizada
-     */
     async cancelReservation(reservationId) {
         const reservation = await reservation_model_1.Reservation.findByPk(reservationId);
         if (!reservation) {
@@ -146,6 +222,7 @@ class PaymentService {
             throw new Error("Cannot cancel an approved reservation");
         }
         reservation.status = "Cancelled";
+        reservation.paymentStatus = reservation.paymentStatus || "cancelled";
         await reservation.save();
         return reservation;
     }

@@ -47,6 +47,42 @@ export class Reservation extends Model {
   })
   declare total: number;
 
+  @Column({
+    type: DataType.STRING,
+    allowNull: true,
+  })
+  declare preferenceId: string | null;
+
+  @Column({
+    type: DataType.STRING,
+    allowNull: true,
+  })
+  declare paymentId: string | null;
+
+  @Column({
+    type: DataType.STRING,
+    allowNull: true,
+  })
+  declare paymentStatus: string | null;
+
+  @Column({
+    type: DataType.STRING,
+    allowNull: true,
+  })
+  declare paymentStatusDetail: string | null;
+
+  @Column({
+    type: DataType.DATE,
+    allowNull: true,
+  })
+  declare paidAt: Date | null;
+
+  @Column({
+    type: DataType.DATE,
+    allowNull: true,
+  })
+  declare expiresAt: Date | null;
+
   @HasMany(() => ReservationSeat)
   declare reservationSeats: ReservationSeat[];
 }

@@ -38,7 +38,6 @@ export async function getRoomSeats(roomId: number) {
 
 export async function login(email: string, password: string) {
   if (USE_STATIC) {
-    // Accept two test users in users.json
     const users = await fetchJson("/mocks/users.json");
     const u = users.find((x: any) => x.email === email) || users[1];
     return { token: "static-token", user: u };
@@ -71,7 +70,6 @@ export async function getBookings(token?: string) {
 
 export async function createBooking(payload: any, token?: string) {
   if (USE_STATIC) {
-    // Append locally to public/mock bookings is not possible from client; return fake reservation
     return {
       idReservation: Date.now(),
       reservationDate: new Date().toISOString(),
@@ -91,6 +89,50 @@ export async function createBooking(payload: any, token?: string) {
   });
 }
 
+export async function createPaymentPreference(
+  payload: { screeningId: number; seatIds: number[]; userId?: number },
+  token?: string
+) {
+  if (USE_STATIC) {
+    return {
+      success: true,
+      data: {
+        idReservation: Date.now(),
+        preferenceId: `pref_${Date.now()}`,
+        initPoint: "https://www.mercadopago.com.ar",
+      },
+    };
+  }
+
+  return fetchJson(`${API_BASE}/payments/create-preference`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function getReservationPaymentStatus(
+  reservationId: number,
+  token?: string
+) {
+  if (USE_STATIC) {
+    return {
+      success: true,
+      data: {
+        idReservation: reservationId,
+        status: "Pending",
+      },
+    };
+  }
+
+  return fetchJson(`${API_BASE}/payments/reservation/${reservationId}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+}
+
 export async function getBanners() {
   if (USE_STATIC) return fetchJson("/mocks/banners.json");
   return fetchJson(`${API_BASE}/banners`);
@@ -102,7 +144,7 @@ export async function updateBanners(banners: any[]) {
     return { success: true, data: banners };
   }
   return fetchJson(`${API_BASE}/banners`, {
-    method: "POST", // or PUT
+    method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(banners),
   });

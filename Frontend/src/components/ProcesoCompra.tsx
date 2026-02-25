@@ -9,10 +9,10 @@ import {
   Alert,
   ListGroup,
 } from "react-bootstrap";
-import { createBooking } from "../api/mockClient";
+import { createPaymentPreference } from "../api/mockClient";
 
 interface Seat {
-  id: number;
+  idSeat?: number;
   row: number;
   column: number;
 }
@@ -40,21 +40,39 @@ export const ProcesoCompra: React.FC<{
 }> = ({ screening, movie, seats, onConfirm, onBack }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const total = seats.length * screening.ticketPrice;
 
   const handleConfirm = async () => {
     setLoading(true);
     setError("");
     try {
-      const payload = {
-        screening,
-        seats: seats.map((s) => ({ row: s.row, column: s.column })),
-      };
-      await createBooking(payload, token || undefined);
+      const seatIds = seats
+        .map((s) => s.idSeat)
+        .filter((id): id is number => typeof id === "number");
+
+      if (seatIds.length !== seats.length) {
+        throw new Error("No se pudieron resolver los IDs de asientos seleccionados");
+      }
+
+      const response = await createPaymentPreference(
+        {
+          screeningId: screening.idScreening,
+          seatIds,
+          userId: user?.idUser,
+        },
+        token || undefined
+      );
+
+      const initPoint = response?.data?.initPoint;
+      if (!initPoint) {
+        throw new Error("Mercado Pago no devolvió initPoint");
+      }
+
       onConfirm();
+      window.location.href = initPoint;
     } catch (err: any) {
-      setError(err.message);
+      setError(err.message || "Error iniciando el pago");
     } finally {
       setLoading(false);
     }
@@ -115,7 +133,7 @@ export const ProcesoCompra: React.FC<{
               disabled={loading}
               className="py-2 fw-bold"
             >
-              {loading ? "⏳ Procesando..." : "✓ Confirmar y Pagar"}
+              {loading ? "⏳ Redirigiendo a Mercado Pago..." : "✓ Confirmar y Pagar"}
             </Button>
           </div>
         </Col>
